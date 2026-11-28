@@ -11,7 +11,7 @@
 #include "config.h"
 #include "hal/soft_i2c.h"
 #include "hal/abp2_pressure.h"
-#include "hal/drv8837c_motor.h"
+#include "hal/tmc2209_stepper.h"
 #include "hal/stusb4500_pd.h"
 #include "comm/sbu_link.h"
 
@@ -20,9 +20,9 @@
 ABP1Sensor sensorCis(Wire, I2C_ADDR_ABP1_CIS, 0.0f, 15.0f);
 ABP1Sensor sensorTrans(Wire, I2C_ADDR_ABP1_TRANS, 0.0f, 5.0f);
 
-// 2. Motor Drivers: DRV8837C on TIM2 (PA0/PA1 PWM, PB12/PB13 DIR, PB0 ~SLEEP)
-DRV8837CMotor pumpCis(PIN_PUMP1_PWM, PIN_PUMP1_DIR, UL_PER_REVOLUTION);
-DRV8837CMotor pumpTrans(PIN_PUMP2_PWM, PIN_PUMP2_DIR, UL_PER_REVOLUTION);
+// 2. Motor Drivers: TMC2209 SilentStepStick on PA0/PA1 STEP, PB12/PB13 DIR, PA2 UART (0x00 Cis, 0x01 Trans)
+TMC2209Stepper pumpCis(PIN_PUMP1_STEP, PIN_PUMP1_DIR, 0x00, UL_PER_REVOLUTION);
+TMC2209Stepper pumpTrans(PIN_PUMP2_STEP, PIN_PUMP2_DIR, 0x01, UL_PER_REVOLUTION);
 
 // 3. PD_I2C: SW-I2C (PB10 SCL / PB11 SDA -> U101 STUSB4500QTR @ 0x28)
 SoftI2C pdWire(PIN_PD_I2C_SDA, PIN_PD_I2C_SCL, 100000);
@@ -126,7 +126,7 @@ void handleSbuCommand(uint8_t cmd, uint16_t param) {
                 if (rate <= 0.0f) {
                     pumpCis.stop();
                 } else {
-                    pumpCis.setFlowRate(rate, DRV8837CMotor::DIR_FORWARD);
+                    pumpCis.setFlowRate(rate, TMC2209Stepper::DIR_FORWARD);
                 }
             }
             break;
@@ -137,7 +137,7 @@ void handleSbuCommand(uint8_t cmd, uint16_t param) {
                 if (rate <= 0.0f) {
                     pumpCis.stop();
                 } else {
-                    pumpCis.setFlowRate(rate, DRV8837CMotor::DIR_REVERSE);
+                    pumpCis.setFlowRate(rate, TMC2209Stepper::DIR_REVERSE);
                 }
             }
             break;
@@ -159,7 +159,7 @@ void handleSbuCommand(uint8_t cmd, uint16_t param) {
                 if (rate <= 0.0f) {
                     pumpTrans.stop();
                 } else {
-                    pumpTrans.setFlowRate(rate, DRV8837CMotor::DIR_FORWARD);
+                    pumpTrans.setFlowRate(rate, TMC2209Stepper::DIR_FORWARD);
                 }
             }
             break;
@@ -170,7 +170,7 @@ void handleSbuCommand(uint8_t cmd, uint16_t param) {
                 if (rate <= 0.0f) {
                     pumpTrans.stop();
                 } else {
-                    pumpTrans.setFlowRate(rate, DRV8837CMotor::DIR_REVERSE);
+                    pumpTrans.setFlowRate(rate, TMC2209Stepper::DIR_REVERSE);
                 }
             }
             break;
@@ -188,13 +188,13 @@ void handleSbuCommand(uint8_t cmd, uint16_t param) {
 
         case SbuLink::CMD_FLUSH_CIS:
             if (isFaultAllowedToRun()) {
-                pumpCis.flush(param ? DRV8837CMotor::DIR_REVERSE : DRV8837CMotor::DIR_FORWARD);
+                pumpCis.flush(param ? TMC2209Stepper::DIR_REVERSE : TMC2209Stepper::DIR_FORWARD);
             }
             break;
 
         case SbuLink::CMD_FLUSH_TRANS:
             if (isFaultAllowedToRun()) {
-                pumpTrans.flush(param ? DRV8837CMotor::DIR_REVERSE : DRV8837CMotor::DIR_FORWARD);
+                pumpTrans.flush(param ? TMC2209Stepper::DIR_REVERSE : TMC2209Stepper::DIR_FORWARD);
             }
             break;
 

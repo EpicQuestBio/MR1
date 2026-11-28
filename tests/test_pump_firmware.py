@@ -758,6 +758,7 @@ _MOCK_HAL_AND_HARNESS_CPP = r"""#include <Arduino.h>
 #include "hal/soft_i2c.h"
 #include "hal/stusb4500_pd.h"
 #include "hal/drv8837c_motor.h"
+#include "hal/tmc2209_stepper.h"
 #include "comm/sbu_link.h"
 #include <cstdio>
 #include <cstdlib>
@@ -1036,8 +1037,8 @@ extern bool g_pd_overvoltage_fault;
 extern bool g_pd_initialized;
 extern uint8_t g_sensor_comm_errors;
 extern STUSB4500PD pdController;
-extern DRV8837CMotor pumpCis;
-extern DRV8837CMotor pumpTrans;
+extern TMC2209Stepper pumpCis;
+extern TMC2209Stepper pumpTrans;
 extern SbuLink sbuLink;
 extern TwoWire sbuWire;
 extern uint32_t g_last_pressure_ms;
@@ -1175,8 +1176,8 @@ static int runCase2Setup() {
     pump_setup();
     assertTrue(g_pd_overvoltage_fault, "15V SOFT_RESET fail in setup must latch OV fault");
     assertTrue(g_estop_tripped, "must trigger ESTOP");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
-    assertTrue(pumpTrans.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpTrans must be MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
+    assertTrue(pumpTrans.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpTrans must be MODE_ESTOP");
     assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED must be LOW");
     return 0;
 }
@@ -1197,8 +1198,8 @@ static int runCase2LoopHotplug() {
 
     assertTrue(g_pd_overvoltage_fault, "hotplug 15V SOFT_RESET fail must latch OV fault");
     assertTrue(g_estop_tripped, "must trigger ESTOP");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis MODE_ESTOP");
-    assertTrue(pumpTrans.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpTrans MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis MODE_ESTOP");
+    assertTrue(pumpTrans.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpTrans MODE_ESTOP");
     assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED LOW");
     return 0;
 }
@@ -1227,7 +1228,7 @@ static int runScenarioC5SilentBrownout() {
     assertTrue(g_pd_overvoltage_fault, "silent brownout 20V must latch OV fault within 250ms");
     assertTrue(g_estop_tripped, "silent brownout must trigger ESTOP");
     assertTrue(!pumpCis.isRunning(), "pumpCis must halt");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
     assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED must be LOW");
     return 0;
 }
@@ -1274,7 +1275,7 @@ static int runScenarioC5SilentBrownout15v(bool pdo_numb_two) {
         assertTrue(g_pd_overvoltage_fault, "15V silent brownout must latch OV fault within 250ms");
         assertTrue(g_estop_tripped, "15V silent brownout must trigger ESTOP");
         assertTrue(!pumpCis.isRunning(), "pumpCis must halt on 15V brownout");
-        assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
+        assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
         assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED must be LOW");
     }
     return 0;
@@ -1293,8 +1294,8 @@ static int runRdoReadNackSetup() {
     assertTrue(!pdController.isRdoReadOk(), "isRdoReadOk() must be false on 0x94 NACK");
     assertTrue(g_pd_overvoltage_fault, "RDO read NACK in setup must latch OV fault");
     assertTrue(g_estop_tripped, "RDO read NACK in setup must trigger ESTOP");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
-    assertTrue(pumpTrans.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpTrans must be MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
+    assertTrue(pumpTrans.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpTrans must be MODE_ESTOP");
     assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED must be LOW");
     return 0;
 }
@@ -1319,7 +1320,7 @@ static int runRdoReadNackLoop() {
     assertTrue(g_pd_overvoltage_fault, "RDO read NACK in loop must latch OV fault");
     assertTrue(g_estop_tripped, "RDO read NACK in loop must trigger ESTOP");
     assertTrue(!pumpCis.isRunning(), "pumpCis must halt on RDO read NACK");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "pumpCis must be MODE_ESTOP");
     assertTrue(digitalRead(PIN_LED_PD_READY) == LOW, "PD_READY LED must be LOW");
     return 0;
 }
@@ -1331,7 +1332,7 @@ static int runStuck20vAndUnclamped5vAndSafety() {
     g_pd_sim.soft_reset_target_rdo3 = 0x30;
     pump_setup();
     assertTrue(g_pd_overvoltage_fault, "stuck 20V boot must fault");
-    assertTrue(pumpCis.getMode() == DRV8837CMotor::MODE_ESTOP, "stuck 20V MODE_ESTOP");
+    assertTrue(pumpCis.getMode() == TMC2209Stepper::MODE_ESTOP, "stuck 20V MODE_ESTOP");
     handleSbuCommand(SbuLink::CMD_RUN_FWD, 100);
     assertTrue(!pumpCis.isRunning(), "CMD_RUN_FWD must be blocked on OV fault");
 
@@ -1449,6 +1450,7 @@ class TestPumpFirmwareHostCpp(unittest.TestCase):
             fw_root / "src" / "hal" / "soft_i2c.cpp",
             fw_root / "src" / "hal" / "stusb4500_pd.cpp",
             fw_root / "src" / "hal" / "drv8837c_motor.cpp",
+            fw_root / "src" / "hal" / "tmc2209_stepper.cpp",
             fw_root / "src" / "hal" / "abp2_pressure.cpp",
             fw_root / "src" / "comm" / "sbu_link.cpp",
             fw_root / "src" / "main.cpp",
