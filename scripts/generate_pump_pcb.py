@@ -242,9 +242,10 @@ PLACEMENT = {
     "U102": (80.000, 86.000, 180),
     "C107": (83.200, 82.500, 0),
     "L101": (88.800, 86.500, 0),
-    "C108": (91.000, 90.000, 0),
-    "C109": (91.000, 91.800, 0),
-    "C110": (91.000, 93.600, 0),
+    # Power_PD output capacitors
+    "C108": (91.000, 91.400, 0),
+    "C109": (91.000, 93.500, 0),
+    "C110": (91.000, 95.200, 0),
     "R106": (79.000, 89.400, 0),
     "R107": (82.000, 89.400, 0),
     "U103": (112.200, 78.000, 0),
@@ -275,7 +276,7 @@ PLACEMENT = {
     "C204": (107.750, 75.600, 90),
     "C206": (107.750, 82.000, 90),
     "C207": (107.750, 84.800, 90),
-    "J201": (109.500, 102.500, 90),
+    "J201": (104.500, 96.000, 0),
     "R202": (118.000, 75.500, 0),
     "R203": (118.000, 78.300, 0),
     "R204": (118.000, 81.100, 0),
@@ -288,14 +289,14 @@ PLACEMENT = {
     "D205": (121.600, 86.700, 180),
     # Motor_Drivers (Modular StepStick sockets and JST-XH headers)
     "MOD401": (87.000, 92.000, -90),
-    "MOD402": (134.000, 92.000, -90),
+    "MOD402": (128.000, 92.000, -90),
     "J401": (74.300, 98.500, 0),
-    "J402": (121.300, 98.500, 0),
-    "C401": (89.500, 104.700, 90),
-    "C402": (136.500, 104.700, 90),
-    "C403": (90.000, 98.000, 0),
-    "C404": (71.760, 106.000, 0),
-    "C405": (118.760, 106.000, 0),
+    "J402": (115.300, 98.500, 0),
+    "C401": (90.500, 104.700, 90),
+    "C402": (131.500, 104.700, 90),
+    "C403": (97.000, 98.500, 0),
+    "C404": (66.200, 104.700, 90),
+    "C405": (107.000, 104.700, 90),
     "R401": (79.380, 95.000, 0),
     "R402": (74.300, 95.000, 0),
 }
@@ -307,9 +308,9 @@ REF_WORLD_POS = {
     "R107": (82.0, 91.2),
     "R110": (68.2, 64.3),
     "C105": (73.5, 77.9),
-    "C108": (92.8, 90.0),
-    "C109": (92.8, 91.8),
-    "C110": (92.8, 93.6),
+    "C108": (92.8, 91.4),
+    "C109": (92.8, 93.5),
+    "C110": (92.8, 95.2),
     "U103": (112.2, 80.5),
     "C111": (115.7, 81.3),
     "C112": (114.0, 75.0),
@@ -328,12 +329,12 @@ REF_WORLD_POS = {
     "C502": (88.0, 75.8),
     "C501": (109.0, 75.6),
     "R503": (84.8, 75.8),
-    "C401": (74.5, 87.6),
-    "C402": (71.5, 87.6),
+    "C401": (90.5, 106.8),
+    "C402": (131.5, 106.8),
     "J401": (73.75, 98.8),
     "U401": (129.8, 81.5),
-    "C404": (130.0, 86.2),
-    "C405": (130.0, 88.6),
+    "C404": (66.2, 106.8),
+    "C405": (107.0, 106.8),
     "R401": (78.0, 90.5),
     "R402": (74.0, 90.5),
     "R202": (118.0, 74.25),
@@ -347,7 +348,7 @@ REF_WORLD_POS = {
     "D204": (121.6, 82.65),
     "D205": (121.6, 85.45),
     "J403": (96.25, 100.3),
-    "J201": (114.5, 105.5),
+    "J201": (106.5, 96.0),
 }
 
 ISLAND_POLYS = {
@@ -355,7 +356,7 @@ ISLAND_POLYS = {
     "/Power_PD/+5V_BUCK": [
         (84.0, 71.5), (89.0, 71.5), (89.0, 85.8),
         (93.5, 85.8), (93.5, 88.5), (108.0, 88.5),
-        (108.0, 93.0), (84.0, 93.0),
+        (108.0, 96.0), (84.0, 96.0),
     ],
     "/USB_Interconnect/+5V_MR1_CLEAN": [(109.2, 57.5), (125.5, 57.5), (125.5, 79.6), (109.2, 79.6)],
     "/MCU_STM32/+3V3": [
@@ -374,8 +375,8 @@ ISLAND_BOXES = {
     "/Power_PD/+VBUS_PD": lambda x, y: 66.2 <= x <= 88.8 and 58.2 <= y <= 70.8,
     "/Power_PD/+5V_BUCK": lambda x, y: (
         (84.7 <= x <= 88.3 and 71.5 <= y <= 92.3)
-        or (84.7 <= x <= 93.5 and 85.8 <= y <= 92.3)
-        or (84.7 <= x <= 107.3 and 89.2 <= y <= 92.3)
+        or (84.7 <= x <= 93.5 and 85.8 <= y <= 95.8)
+        or (84.7 <= x <= 107.3 and 89.2 <= y <= 95.8)
     ),
     "/USB_Interconnect/+5V_MR1_CLEAN": lambda x, y: 109.8 <= x <= 124.8 and 58.2 <= y <= 78.9,
     "/MCU_STM32/+3V3": lambda x, y: (
@@ -578,38 +579,34 @@ def _route_board(all_pads, pad_objs, boost_nets):
     )
 
     # Pair 3: /USB_Interconnect/HOST_MUX_D+ & HOST_MUX_D- (U503 <-> U502, 100% F.Cu, 0 vias, 0.34 mm coupled)
-    # Use angled uncoupled pad exits at U503/U502 so KiCad diff_pair_gap only evaluates the 0.34 mm coupled run.
+    # Tightly coupled run with skew matched in uncoupled breakout before coupling point.
     host_mux_dp_pts = [
         pxy("U503", "4"),
-        (99.550, 62.600),
-        (98.900, 61.950),
-        (98.000, 61.950),
-        (97.500, 62.450),
-        (97.500, 71.000),
-        (88.359, 71.000),
-        (86.659, 72.700),
-        (85.170, 72.700),
+        (99.550, 61.500),
+        (97.800, 61.500),
+        (97.800, 70.500),
+        (88.359, 70.500),
+        (86.659, 72.200),
+        (85.950, 72.200),
         pxy("U502", "6"),
     ]
-    lo, hi = 0.0, 5.0
+    dp_h_len = poly_len(host_mux_dp_pts)
+    lo, hi = 0.0, 3.0
     for _ in range(32):
         mid = 0.5 * (lo + hi)
         cand = [
             pxy("U503", "6"),
-            (99.050, 68.400),
-            (98.400, 69.050),
-            (97.840, 69.610),
-            (97.840, 71.340),
-            (94.500, 71.340),
-            (94.000, 71.340 + mid),
-            (92.000, 71.340 + mid),
-            (91.500, 71.340),
-            (88.500, 71.340),
-            (86.800, 73.040),
-            (84.830, 73.040),
+            (99.050, 68.500 + mid),
+            (98.600, 68.500 + mid),
+            (98.600, 68.500 - mid),
+            (98.140, 68.500 - mid),
+            (98.140, 70.840),
+            (88.500, 70.840),
+            (86.800, 72.540),
+            (84.050, 72.540),
             pxy("U502", "4"),
         ]
-        if poly_len(cand) < poly_len(host_mux_dp_pts):
+        if poly_len(cand) < dp_h_len:
             lo = mid
         else:
             hi = mid
@@ -617,95 +614,90 @@ def _route_board(all_pads, pad_objs, boost_nets):
     add_poly(host_mux_dp_pts, USB_W, "F.Cu", "/USB_Interconnect/HOST_MUX_D+")
     add_poly(host_mux_dm_pts, USB_W, "F.Cu", "/USB_Interconnect/HOST_MUX_D-")
 
-    # Pair 4: /USB_Interconnect/MR1_MUX_D+ & MR1_MUX_D- (U503 <-> U501, 0.34 mm coupled run)
-    # D+ uses a short B.Cu via jumper at X=102.64 to cross D- cleanly with zero layer collisions.
-    # D- exits U503.7 south to Y=70.16, then runs east on F.Cu into U501.4.
-    mr1_dp_f1 = [
+    # Pair 4: /USB_Interconnect/MR1_MUX_D+ & MR1_MUX_D- (U503 <-> U501, 100% F.Cu, 0 vias, 0.34 mm coupled)
+    mr1_mux_dp_pts = [
         pxy("U503", "3"),
-        (100.050, 62.600),
-        (100.700, 61.950),
-        (102.000, 61.950),
-        (102.640, 62.590),
-        (102.640, 68.000),
-    ]
-    mr1_dp_b = [(102.640, 68.000), (102.640, 71.200)]
-    mr1_dp_f2 = [
-        (102.640, 71.200),
-        (103.340, 70.500),
-        (110.359, 70.500),
-        (112.299, 72.440),
-        (115.170, 72.440),
+        (100.050, 62.000),
+        (103.000, 62.000),
+        (103.000, 69.820),
+        (110.359, 69.820),
+        (112.299, 71.760),
+        (115.950, 71.760),
         pxy("U501", "6"),
     ]
-    dp_tot = poly_len(mr1_dp_f1) + poly_len(mr1_dp_b) + poly_len(mr1_dp_f2)
+    dp_m_len = poly_len(mr1_mux_dp_pts)
 
-    lo, hi = 0.0, 3.0
+    lo, hi = 0.0, 4.0
     for _ in range(32):
         mid = 0.5 * (lo + hi)
         cand = [
             pxy("U503", "7"),
             (99.550, 70.160),
-            (106.800, 70.160),
-            (107.200, 70.160 - mid),
-            (107.800, 70.160),
-            (108.400, 70.160 - mid),
-            (109.000, 70.160),
+            (105.800, 70.160),
+            (105.800, 70.160 - mid),
+            (106.600, 70.160 - mid),
+            (106.600, 70.160),
+            (107.400, 70.160),
+            (107.400, 70.160 - mid),
+            (108.200, 70.160 - mid),
+            (108.200, 70.160),
             (110.500, 70.160),
             (112.440, 72.100),
-            (114.830, 72.100),
+            (114.050, 72.100),
             pxy("U501", "4"),
         ]
-        if poly_len(cand) < dp_tot:
+        if poly_len(cand) < dp_m_len:
             lo = mid
         else:
             hi = mid
     mr1_mux_dm_pts = cand
 
-    add_poly(mr1_dp_f1, USB_W, "F.Cu", "/USB_Interconnect/MR1_MUX_D+")
-    add_poly(mr1_dp_b, USB_W, "B.Cu", "/USB_Interconnect/MR1_MUX_D+")
-    add_poly(mr1_dp_f2, USB_W, "F.Cu", "/USB_Interconnect/MR1_MUX_D+")
-    add_via(102.640, 68.000, "/USB_Interconnect/MR1_MUX_D+", 0.50, 0.30)
-    add_via(102.640, 71.200, "/USB_Interconnect/MR1_MUX_D+", 0.50, 0.30)
-
+    add_poly(mr1_mux_dp_pts, USB_W, "F.Cu", "/USB_Interconnect/MR1_MUX_D+")
     add_poly(mr1_mux_dm_pts, USB_W, "F.Cu", "/USB_Interconnect/MR1_MUX_D-")
 
-    # Pair 5: /MCU_STM32/USB_MCU_D+ & USB_MCU_D- (U503.2/8 <-> U11.34/33)
-    u503_vp_x, u503_vp_y = 100.550, 64.900
-    u503_vn_x, u503_vn_y = 100.050, 66.150
-    u11_vp_x, u11_vp_y = 96.875, 72.650
-    u11_vn_x, u11_vn_y = 97.625, 72.650
+    # Pair 5: /MCU_STM32/USB_MCU_D+ & USB_MCU_D- (U503.2/8 <-> U11.34/33, 0.34 mm coupled on B.Cu)
+    u503_vp_x, u503_vp_y = 100.550, 61.350
+    u503_vn_x, u503_vn_y = 100.050, 69.800
+    u11_vp_x, u11_vp_y = 97.080, 72.000
+    u11_vn_x, u11_vn_y = 97.420, 73.500
 
     mcu_dp_f1 = [pxy("U503", "2"), (u503_vp_x, u503_vp_y)]
-    mcu_dm_f1 = [pxy("U503", "8"), (u503_vn_x, u503_vn_y)]
-    mcu_dp_f2 = [(u11_vp_x, u11_vp_y), (97.080, 72.855), (97.080, 75.700), pxy("U11", "34")]
-    mcu_dm_f2 = [(u11_vn_x, u11_vn_y), (97.420, 72.855), (97.420, 75.700), pxy("U11", "33")]
-
     mcu_dp_b = [
         (u503_vp_x, u503_vp_y),
-        (100.550, 65.500),
-        (97.080, 65.500),
-        (97.080, 72.445),
+        (97.080, 61.350),
         (u11_vp_x, u11_vp_y),
     ]
+    mcu_dp_f2 = [
+        (u11_vp_x, u11_vp_y),
+        (97.080, 76.062),
+        pxy("U11", "34"),
+    ]
     p_tot = poly_len(mcu_dp_f1) + poly_len(mcu_dp_b) + poly_len(mcu_dp_f2)
-    lo, hi = 0.0, 2.0
+
+    mcu_dm_f1 = [pxy("U503", "8"), (u503_vn_x, u503_vn_y)]
+    mcu_dm_f2 = [
+        (u11_vn_x, u11_vn_y),
+        (97.420, 76.062),
+        pxy("U11", "33"),
+    ]
+
+    lo, hi = 0.0, 6.0
     for _ in range(32):
         mid = 0.5 * (lo + hi)
-        y_jog = 65.840 + mid
-        cand_b = [
+        cand_dm_b = [
             (u503_vn_x, u503_vn_y),
-            (100.050, y_jog),
-            (99.200, y_jog),
-            (99.200, 65.840),
-            (97.420, 65.840),
-            (97.420, 72.445),
+            (u503_vn_x, 69.800 - mid),
+            (98.500, 69.800 - mid),
+            (98.500, 69.800),
+            (97.420, 69.800),
             (u11_vn_x, u11_vn_y),
         ]
-        if poly_len(mcu_dm_f1) + poly_len(cand_b) + poly_len(mcu_dm_f2) < p_tot:
+        tot = poly_len(mcu_dm_f1) + poly_len(cand_dm_b) + poly_len(mcu_dm_f2)
+        if tot < p_tot:
             lo = mid
         else:
             hi = mid
-    mcu_dm_b = cand_b
+    mcu_dm_b = cand_dm_b
 
     add_poly(mcu_dp_f1, USB_W, "F.Cu", "/MCU_STM32/USB_MCU_D+")
     add_poly(mcu_dp_b, USB_W, "B.Cu", "/MCU_STM32/USB_MCU_D+")
@@ -760,10 +752,10 @@ def _route_board(all_pads, pad_objs, boost_nets):
     connected_power_pads.add(("U503", "10"))
     fanout_anchor[("U503", "10")] = (1, 101.55, 66.10)
 
-    add_seg(*pxy("U503", "5"), 99.05, 64.65, 0.16, "F.Cu", "GND")
-    add_via(99.05, 64.65, "GND", 0.50, 0.30)
-    add_seg(*pxy("U503", "9"), 100.55, 69.20, 0.16, "F.Cu", "GND")
-    add_via(100.55, 69.20, "GND", 0.50, 0.30)
+    add_seg(*pxy("U503", "5"), 99.05, 62.00, 0.16, "F.Cu", "GND")
+    add_via(99.05, 62.00, "GND", 0.50, 0.30)
+    add_seg(*pxy("U503", "9"), 100.55, 68.30, 0.16, "F.Cu", "GND")
+    add_via(100.55, 68.30, "GND", 0.50, 0.30)
 
     u502_5v_x, u502_5v_y = pxy("U502", "5")
     add_seg(u502_5v_x, u502_5v_y, 85.00, 71.60, 0.20, "F.Cu", "/Power_PD/+5V_BUCK")
@@ -921,7 +913,7 @@ def _route_board(all_pads, pad_objs, boost_nets):
                     elif not in_step6:
                         blocked[layer_idx][gx][gy] = "__CONFLICT__"
 
-    def mark_rect(layer_idx, cx, cy, hw, hh, net_name, pad_clear=0.23):
+    def mark_rect(layer_idx, cx, cy, hw, hh, net_name, pad_clear=0.26):
         gx1, gy1 = to_g(cx - hw - pad_clear, cy - hh - pad_clear)
         gx2, gy2 = to_g(cx + hw + pad_clear, cy + hh + pad_clear)
         for gx in range(max(0, gx1), min(gw, gx2 + 1)):
@@ -1713,6 +1705,24 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
             fp = pcbnew.FootprintLoad(str(fp_lib_dir), fpname)
             if fp is None:
                 raise RuntimeError(f"Failed to load footprint {fp_full} from {fp_lib_dir}")
+            if fpname == "Pololu_Breakout-16_15.2x20.3mm":
+                for gi in [g for g in fp.GraphicalItems() if g.GetLayerName() == "F.Courtyard"]:
+                    fp.Remove(gi)
+                r1 = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+                r1.SetLayer(pcbnew.F_CrtYd)
+                r1.SetWidth(pcbnew.FromMM(0.05))
+                r1.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(-1.53), pcbnew.FromMM(-1.52)))
+                r1.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(1.53), pcbnew.FromMM(19.30)))
+                r1.thisown = 0
+                fp.Add(r1)
+
+                r2 = pcbnew.PCB_SHAPE(fp, pcbnew.SHAPE_T_RECT)
+                r2.SetLayer(pcbnew.F_CrtYd)
+                r2.SetWidth(pcbnew.FromMM(0.05))
+                r2.SetStart(pcbnew.VECTOR2I(pcbnew.FromMM(11.17), pcbnew.FromMM(-1.52)))
+                r2.SetEnd(pcbnew.VECTOR2I(pcbnew.FromMM(14.23), pcbnew.FromMM(19.30)))
+                r2.thisown = 0
+                fp.Add(r2)
             fp.SetFPID(pcbnew.LIB_ID(lib, fpname))
             fp.SetReference(ref)
             fp.SetValue(val)
@@ -1781,9 +1791,10 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
                 pos = p.GetPosition()
                 wx, wy = pcbnew.ToMM(pos.x), pcbnew.ToMM(pos.y)
                 is_pth = p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH
-                if (ref in ("U11", "U101") and pnum in ("49", "25")) or ref in (
-                    "J6",
-                    "J7",
+                if (
+                    (ref in ("U11", "U101") and pnum in ("49", "25"))
+                    or ref in ("J6", "J7")
+                    or (ref in ("MOD401", "MOD402") and pnum in ("1", "7"))
                 ):
                     p.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
                 pad_objs[nname or ""].append((ref, pnum, wx, wy, p, is_pth))
@@ -1821,6 +1832,7 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
 
         # 5. Deterministic multi-layer routing with priority-boost retry
         boost = [
+            "/MCU_STM32/LED_PUMP1",
             "/MCU_STM32/PUMP1_STEP",
             "/MCU_STM32/PUMP2_STEP",
             "/MCU_STM32/PUMP_UART",
@@ -1857,7 +1869,7 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
             ("HOST USB-PD", 61.5, 71.0, 0.85, 0.14),
             ("MR1 OUT", 127.0, 61.0, 0.85, 0.14),
             ("PUMP 1", 73.75, 101.2, 0.85, 0.14),
-            ("PUMP 2", 123.75, 101.2, 0.85, 0.14),
+            ("PUMP 2", 117.75, 101.2, 0.85, 0.14),
             ("CIS PRESS", 63.0, 91.5, 0.8, 0.14),
             ("TRANS PRESS", 136.0, 86.5, 0.8, 0.14),
         ]
