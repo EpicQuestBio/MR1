@@ -122,7 +122,7 @@ Ideal for web-based oscilloscopes, Electron apps, and Python/JavaScript frontend
    ```
 2. **Binary Frame Chunk (Sent @ ~97.66 Hz, 1024 samples per message = 16 USB frames):**
    - Header: 8-byte microsecond timestamp of the first sample/frame in the batch (`<Q`).
-   - Body: Array of float32 current values in picoamperes ($1024 \times 4\text{ bytes} = 4096\text{ bytes}$, total chunk size = 4104 bytes).
+   - Body: Array of float32 current values in picoamperes ($1024 \times 4\text{ bytes} = 4096\text{ bytes}$, total chunk size = 4104 bytes). Each value represents one acquisition sample. The bridge sends a shorter chunk before a discontinuity or at shutdown. The viewer uses the next chunk timestamp to position the following samples.
 
 3. **External Command Message (Bidirectional):**
    ```json

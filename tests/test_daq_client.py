@@ -19,6 +19,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import time
 import struct
 
@@ -51,9 +52,7 @@ class TestDaqClient(unittest.TestCase):
         # Here we test our specific polynomial (0x1021, init 0xFFFF)
         data = b"123456789"
         crc = calculate_crc16(data)
-        self.assertIsInstance(crc, int)
-        self.assertGreaterEqual(crc, 0)
-        self.assertLessEqual(crc, 0xFFFF)
+        self.assertEqual(crc, 0x29B1)
 
         # Consistent calculation
         self.assertEqual(crc, calculate_crc16(data))
@@ -176,6 +175,29 @@ class TestDaqClient(unittest.TestCase):
             self.assertEqual(client.gain_ohms, ROUTE1_GAIN_OHMS)
         finally:
             client.disconnect()
+
+    @patch("scripts.daq_client.time.monotonic_ns")
+    def test_mock_stream_follows_sample_clock(self, clock):
+        clock.return_value = 0
+        port = MockSerialPort()
+        port.write(b"STREAM:START\n")
+        self.assertEqual(port.read(port.in_waiting), b"OK:STREAM:STARTED\n")
+        clock.return_value = 639_999
+        self.assertEqual(port.in_waiting, 0)
+        clock.return_value = 6_400_000
+        self.assertEqual(port.in_waiting, 10 * FRAME_SIZE_BYTES)
+        for i in range(10):
+            frame = StreamFrame.unpack(port.read(FRAME_SIZE_BYTES))
+            self.assertEqual((frame.frame_index, frame.timestamp_us), (i, 640 * i))
+        self.assertEqual(port.in_waiting, 0)
+
+        port.write(b"STREAM:STOP\n")
+        clock.return_value += 10_000_000_000
+        port.write(b"STREAM:START\n")
+        self.assertEqual(port.read(port.in_waiting), b"OK:STREAM:STOPPED\nOK:STREAM:STARTED\n")
+        clock.return_value += 640_000
+        self.assertEqual(port.in_waiting, FRAME_SIZE_BYTES)
+        self.assertEqual(StreamFrame.unpack(port.read(FRAME_SIZE_BYTES)).frame_index, 10)
 
     def test_mock_serial_commands(self):
         """Verify mock firmware serial port parses commands correctly."""

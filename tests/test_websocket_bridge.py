@@ -13,6 +13,8 @@ Verifies:
 """
 
 import unittest
+from unittest.mock import Mock, patch
+from concurrent.futures import ThreadPoolExecutor
 import struct
 import time
 import threading
@@ -57,52 +59,72 @@ class TestWebSocketBridgeUnit(unittest.TestCase):
         websocket_bridge.unregister_client(mock_ws)
         self.assertNotIn(mock_ws, websocket_bridge._connected_clients)
 
+    def test_batch_preserves_samples_and_splits_at_discontinuities(self):
+        client = daq_client.DaqClient(port="MOCK", is_mock=True)
+        frames = []
+        # Consecutive frames across uint32 rollover, a dropped frame, then a clock jump.
+        for index, ts in [(0xFFFFFFFF, 2**32 - 640), (0, 0), (2, 1280), (3, 2560)]:
+            frames.append(daq_client.StreamFrame(
+                daq_client.STREAM_MAGIC_WORD, index, ts, 64, 0, tuple(range(64)), 0
+            ))
+
+        def next_frame(timeout):
+            frame = frames.pop(0)
+            client.is_running = bool(frames)
+            return frame
+
+        client.connect = Mock()
+        client.start_streaming = Mock()
+        client.stop_streaming = Mock()
+        client.disconnect = Mock()
+        client.is_running = True
+        client.frame_queue.get = next_frame
+        with patch.object(websocket_bridge, "broadcast_binary_chunk") as send:
+            websocket_bridge.listen_to_mr1(client)
+        samples = [daq_client.raw_to_current(s) * 1e12 for s in range(64)]
+        self.assertEqual([call.args[0] for call in send.call_args_list], [
+            struct.pack("<Q128f", 2**32 - 640, *(samples * 2)),
+            struct.pack("<Q64f", 1280, *samples),
+            struct.pack("<Q64f", 2560, *samples),
+        ])
+
 
 class TestWebSocketBridgeIntegration(unittest.TestCase):
     """Integration test checking live WebSocket server with mock DaqClient."""
 
     def test_mock_websocket_streaming(self):
         host = "127.0.0.1"
-        ws_port = 8785
-
-        # Start WebSocket server
-        server = websocket_bridge.run_websocket_server(host, ws_port)
+        server = websocket_bridge.run_websocket_server(host, 0)
+        ws_port = server.socket.getsockname()[1]
         server_thread = threading.Thread(target=server.serve_forever, daemon=True)
         server_thread.start()
 
-        # Connect WebSocket client
-        ws_url = f"ws://{host}:{ws_port}"
-        received_chunks = []
-
         def client_reader(ws):
-            try:
-                for _ in range(5):
-                    data = ws.recv(timeout=1.0)
-                    if isinstance(data, bytes):
-                        received_chunks.append(data)
-            except Exception:
-                pass
+            chunks = []
+            while True:
+                msg = ws.recv(timeout=5)
+                if msg == "test complete":
+                    return chunks
+                if isinstance(msg, bytes):
+                    chunks.append(msg)
 
         try:
-            with connect(ws_url) as ws:
-                reader_thread = threading.Thread(target=client_reader, args=(ws,), daemon=True)
-                reader_thread.start()
-
-                # Run mock listen_to_mr1 for 0.5s
+            with connect(f"ws://{host}:{ws_port}") as ws, ThreadPoolExecutor(1) as pool:
+                reader = pool.submit(client_reader, ws)
                 mock_client = daq_client.DaqClient(port="MOCK", is_mock=True)
-                websocket_bridge.listen_to_mr1(mock_client, duration_sec=0.5)
+                websocket_bridge.listen_to_mr1(mock_client, duration_sec=1)
+                websocket_bridge.broadcast_message("test complete")
+                chunks = reader.result()
 
-                reader_thread.join(timeout=1.0)
-
-            self.assertGreater(len(received_chunks), 0)
-
-            # Verify structure of first received binary frame chunk (default batching = 16 frames = 1024 samples)
-            first_chunk = received_chunks[0]
-            self.assertEqual(len(first_chunk), 8 + 1024 * 4)  # 8 bytes timestamp + 1024 * float32
-            timestamp_us, *samples = struct.unpack("<Q1024f", first_chunk)
-            self.assertGreaterEqual(timestamp_us, 0)
-            self.assertEqual(len(samples), 1024)
-
+            self.assertTrue(chunks)
+            self.assertEqual(len(chunks[0]), 8 + 1024 * 4)
+            received = 0
+            for chunk in chunks:
+                timestamp_us, = struct.unpack_from("<Q", chunk)
+                self.assertEqual(timestamp_us, received * 10)
+                received += (len(chunk) - 8) // 4
+            self.assertAlmostEqual(received, 100_000, delta=5_000)
+            self.assertEqual(mock_client.queue_dropped_frames, 0)
         finally:
             server.shutdown()
             server_thread.join(timeout=1.0)
@@ -187,16 +209,17 @@ class TestWebSocketBridgeIntegration(unittest.TestCase):
                 self.assertEqual(mock_client.serial_port.bias_mv, 0.0)
 
                 # 3. Receive telemetry JSON
-                for _ in range(15):
+                deadline = time.monotonic() + 1.0
+                while time.monotonic() < deadline:
                     try:
-                        msg = ws.recv(timeout=0.5)
+                        msg = ws.recv(timeout=max(0, deadline - time.monotonic()))
                         if isinstance(msg, str):
                             data = json.loads(msg)
                             if data.get("type") == "telemetry":
                                 telemetry_messages.append(data)
                                 break
-                    except Exception:
-                        pass
+                    except TimeoutError:
+                        break
 
             self.assertGreater(len(telemetry_messages), 0)
             self.assertIn("temperature_c", telemetry_messages[0])

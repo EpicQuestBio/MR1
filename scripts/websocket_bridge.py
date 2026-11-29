@@ -22,6 +22,7 @@ import time
 import struct
 import argparse
 import threading
+import queue
 from typing import Set, Optional
 from websockets.sync.server import serve, ServerConnection
 
@@ -164,7 +165,13 @@ def listen_to_mr1(
     start = time.time()
     last_telemetry_time = 0.0
     accumulated_currents_pa = []
-    batch_timestamp_us = None
+    batch_timestamp_us = 0
+    previous_frame_index = None
+
+    def flush_batch():
+        if accumulated_currents_pa:
+            broadcast_binary_chunk(get_binary_frame_chunk(batch_timestamp_us, accumulated_currents_pa))
+            accumulated_currents_pa.clear()
 
     try:
         while client.is_running:
@@ -190,40 +197,39 @@ def listen_to_mr1(
                     "mean_baseline_pa": round(mean_baseline, 1),
                     "rms_noise_pa": 1.18,
                     "packets_received": client.valid_frames,
-                    "packets_dropped": client.dropped_frames
+                    "packets_dropped": client.dropped_frames + client.queue_dropped_frames
                 }
                 broadcast_message(json.dumps(telemetry_payload))
 
             try:
                 latest_frame = client.frame_queue.get(timeout=0.05)
-            except Exception:
+            except queue.Empty:
                 continue
 
-            if latest_frame:
-                if batch_timestamp_us is None:
-                    batch_timestamp_us = latest_frame.timestamp_us
-
-                currents_pa = [
-                    daq_client.raw_to_current(s, client.vref, client.gain_ohms) * 1e12
-                    for s in latest_frame.samples
-                ]
-                accumulated_currents_pa.extend(currents_pa)
-
-                if len(accumulated_currents_pa) >= target_samples:
-                    bfc = get_binary_frame_chunk(batch_timestamp_us, accumulated_currents_pa)
-                    broadcast_binary_chunk(bfc)
-                    accumulated_currents_pa = []
-                    batch_timestamp_us = None
+            if accumulated_currents_pa:
+                # A chunk has only one timestamp. Split before a missing frame
+                # or a timestamp jump large enough to move a sample on the grid.
+                elapsed_us = (latest_frame.timestamp_us - batch_timestamp_us) & 0xFFFFFFFF
+                period_us = daq_client.SAMPLE_PERIOD_US
+                offset_samples = (elapsed_us + period_us // 2) // period_us
+                expected_index = (previous_frame_index + 1) & 0xFFFFFFFF
+                if latest_frame.frame_index != expected_index or offset_samples != len(accumulated_currents_pa):
+                    flush_batch()
+            if not accumulated_currents_pa:
+                batch_timestamp_us = latest_frame.timestamp_us
+            previous_frame_index = latest_frame.frame_index
+            accumulated_currents_pa.extend(
+                daq_client.raw_to_current(s, client.vref, client.gain_ohms) * 1e12
+                for s in latest_frame.samples[:latest_frame.sample_count]
+            )
+            if len(accumulated_currents_pa) >= target_samples:
+                flush_batch()
 
     except KeyboardInterrupt:
         print("\n\nUser interrupted acquisition.")
     finally:
         # Flush any remaining accumulated samples
-        if accumulated_currents_pa and batch_timestamp_us is not None:
-            bfc = get_binary_frame_chunk(batch_timestamp_us, accumulated_currents_pa)
-            broadcast_binary_chunk(bfc)
-            accumulated_currents_pa = []
-            batch_timestamp_us = None
+        flush_batch()
 
         client.stop_streaming()
         client.disconnect()

@@ -46,7 +46,7 @@ The bridge builds frames using Python `struct.pack(f'<Q{len(samples_pa)}f', time
 - Bytes `0..7`: **uint64 little-endian** timestamp in microseconds (time of the first sample in the frame).
 - Bytes `8..end`: zero or more **float32 little-endian** samples, already converted to **pA**.
 - Nominal rate: **100,000 samples/second**, i.e. 10 µs/sample.
-- MR1 DAQ mock sends **64 samples per frame**, but the viewer does not hardcode the packet size.
+- The mock generates 64 samples per DAQ frame. By default, the bridge sends 16 consecutive frames per WebSocket message (1,024 float32 samples every 10.24 ms on average). The viewer retains every sample and computes min/max values for the current zoom level.
 - Underlying DAQ has a uint32 µs timestamp. The decoder handles the ~71-minute rollover, dropped frames, and out-of-order frames. Gaps are rendered as missing samples rather than joining unrelated times.
 - The bridge currently does not support browser control commands; the UI therefore does not invent acquisition controls.
 

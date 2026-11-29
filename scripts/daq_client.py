@@ -26,6 +26,7 @@ import os
 import time
 import math
 import struct
+import binascii
 import argparse
 import threading
 import queue
@@ -35,6 +36,8 @@ from typing import Optional, Tuple, List, Dict, Any, Generator
 STREAM_MAGIC_WORD = 0x53454E54  # "SENT" in little-endian (bytes: 0x54, 0x4E, 0x45, 0x53 = b"TNES")
 STREAM_MAGIC_BYTES = struct.pack("<I", STREAM_MAGIC_WORD)
 SAMPLES_PER_FRAME = 64
+SAMPLE_RATE_HZ = 100_000
+SAMPLE_PERIOD_US = 1_000_000 // SAMPLE_RATE_HZ
 FRAME_STRUCT_FORMAT = f"<IIIHH{SAMPLES_PER_FRAME}hH"
 FRAME_SIZE_BYTES = struct.calcsize(FRAME_STRUCT_FORMAT)  # 146 bytes
 
@@ -51,15 +54,7 @@ STATUS_ROUTE2_ACTIVE    = 1 << 7
 
 def calculate_crc16(data: bytes) -> int:
     """Computes CRC-16-CCITT (poly 0x1021, init 0xFFFF) matching firmware calculate_crc16()."""
-    crc = 0xFFFF
-    for byte in data:
-        crc ^= (byte << 8)
-        for _ in range(8):
-            if crc & 0x8000:
-                crc = ((crc << 1) ^ 0x1021) & 0xFFFF
-            else:
-                crc = (crc << 1) & 0xFFFF
-    return crc
+    return binascii.crc_hqx(data, 0xFFFF)
 
 
 ADC_VREF_DEFAULT = 2.500      # U18 MAX6070BAUT25+T precision reference (±2.500 V diff)
@@ -208,7 +203,7 @@ class MockSerialPort:
     - Responds to ASCII commands (SET:BIAS, STREAM:START/STOP, SBU:DETECT, etc.).
     """
 
-    def __init__(self, sample_rate_hz: int = 100000):
+    def __init__(self, sample_rate_hz: int = SAMPLE_RATE_HZ):
         self.sample_rate_hz = sample_rate_hz
         self.streaming = False
         self.bias_mv = 200.0
@@ -228,7 +223,8 @@ class MockSerialPort:
         self.sbu_orientation = 1  # 1 = Normal, 2 = Inverted
 
         self._frame_index = 0
-        self._start_time_us = int(time.time() * 1e6)
+        self._stream_start_ns = 0
+        self._stream_start_frame = 0
         self._rx_queue = queue.Queue()
         self._tx_buffer = bytearray()
         self._lock = threading.Lock()
@@ -332,10 +328,15 @@ class MockSerialPort:
             else:
                 response = "ERR:INVALID_ARG\n"
         elif cmd == "STREAM:START":
-            self.streaming = True
+            with self._lock:
+                if not self.streaming:
+                    self._stream_start_ns = time.monotonic_ns()
+                    self._stream_start_frame = self._frame_index
+                    self.streaming = True
             response = "OK:STREAM:STARTED\n"
         elif cmd == "STREAM:STOP":
-            self.streaming = False
+            with self._lock:
+                self.streaming = False
             response = "OK:STREAM:STOPPED\n"
         elif cmd.startswith("PUMP:START:"):
             self.pump_rpm = int(cmd.split(":")[2])
@@ -382,18 +383,18 @@ class MockSerialPort:
         if not self.streaming:
             return
 
-        # Generate a burst of frames based on real time
-        with self._lock:
-            if len(self._tx_buffer) > 4096:
-                return
-
         conductance_ns = 6.0
         target_current_na = (self.bias_mv / 1000.0) * conductance_ns
         base_counts = int((target_current_na / 4.096) * 32768)
 
-        # Generate a burst of 4 frames (256 samples)
         with self._lock:
-            for _ in range(4):
+            if not self.streaming or len(self._tx_buffer) > 4096:
+                return
+            elapsed_ns = time.monotonic_ns() - self._stream_start_ns
+            due = elapsed_ns * self.sample_rate_hz // (1_000_000_000 * SAMPLES_PER_FRAME)
+            generated = self._frame_index - self._stream_start_frame
+            # Bound work per poll. Any remaining frames stay due on the next read.
+            for _ in range(min(due - generated, 32)):
                 samples = []
                 for i in range(SAMPLES_PER_FRAME):
                     # Check for simulated translocation event
@@ -447,8 +448,8 @@ class MockSerialPort:
 
                 frame = StreamFrame(
                     magic=STREAM_MAGIC_WORD,
-                    frame_index=self._frame_index,
-                    timestamp_us=(self._frame_index * SAMPLES_PER_FRAME * 10),
+                    frame_index=self._frame_index & 0xFFFFFFFF,
+                    timestamp_us=(self._frame_index * SAMPLES_PER_FRAME * 1_000_000 // self.sample_rate_hz) & 0xFFFFFFFF,
                     sample_count=SAMPLES_PER_FRAME,
                     status_flags=flags,
                     samples=tuple(samples),
@@ -489,6 +490,7 @@ class DaqClient:
         self.valid_frames = 0
         self.crc_errors = 0
         self.dropped_frames = 0
+        self.queue_dropped_frames = 0
         self.last_frame_index: Optional[int] = None
         self.start_time: Optional[float] = None
         self.last_status_flags = 0
@@ -705,8 +707,10 @@ class DaqClient:
                                 )
 
                         # Update queue for live display
-                        if not self.frame_queue.full():
-                            self.frame_queue.put(frame)
+                        try:
+                            self.frame_queue.put_nowait(frame)
+                        except queue.Full:
+                            self.queue_dropped_frames += 1
 
                     elif magic_pos > 0:
                         # Non-magic prefix: check for ASCII newline
