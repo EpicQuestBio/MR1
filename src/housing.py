@@ -66,12 +66,13 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
         insert(seal.part.move(Location((0, 0, PUMP_H / 2.0))), mode=Mode.ADD)
 
         # 6. Dual Peristaltic Pump Mounting Bosses & Screw Holes on Floor
+        # Moved forward to py = -20.0 mm (away from back wall USB slots at Y = +60.0 mm)
+        z_floor = -PUMP_H / 2.0 + WALL
         if pump_type != "Blank":
-            z_floor = -PUMP_H / 2.0 + WALL
             mount_d = PUMP_MOUNT_D if pump_type == "Diitao" else (PUMP_MOUNT_D if pump_type == "Custom" else 0.0)
             for side in [-1, 1]:
                 px = side * (BASE_W / 4.0)
-                py = 20.0
+                py = -20.0
                 # Central motor pocket / clearance
                 if mount_d > 0:
                     with Locations((px, py, z_floor)):
@@ -86,12 +87,25 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
                         Cylinder(radius=4.0, height=4.0, mode=Mode.ADD)
                         Cylinder(radius=3.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
 
-        # 7. Back Wall Connectivity (USB-C panel mount cutouts)
-        with Locations((0, BASE_L / 2.0 + WALL, 0)):
-            with Locations((-15, 0, 0), (15, 0, 0)):
-                Box(12, WALL * 4, 6, mode=Mode.SUBTRACT)
+        # 7. PCB Mounting Standoffs matching Pump.kicad_pcb mechanical mounting holes (MH1-MH4)
+        # Board dimensions: 88 x 51.8 mm, spanning Y = -1.8 mm to Y = +50.0 mm (rear edge at back wall)
+        # MH1, MH2: at (+/-38.0, +44.0 mm) - rear holes
+        # MH3, MH4: at (+/-38.0, +6.0 mm) - front holes
+        pcb_standoff_h = 6.0
+        pcb_standoff_r = 7.0 / 2.0
+        for mx in [-38.0, 38.0]:
+            for my in [6.0, 44.0]:
+                with Locations((mx, my, z_floor + pcb_standoff_h / 2.0)):
+                    Cylinder(radius=pcb_standoff_r, height=pcb_standoff_h, mode=Mode.ADD)
+                    Cylinder(radius=4.2 / 2.0, height=pcb_standoff_h + 2.0, mode=Mode.SUBTRACT)
 
-        # 8. Lid Mounts (Corner M3 Heat-Set Insert Holes)
+        # 8. Back Wall Connectivity (USB-C cutouts aligned with PCB on standoffs)
+        usb_z = z_floor + pcb_standoff_h + 1.6 / 2.0 + 1.5
+        with Locations((0, BASE_L / 2.0 + WALL, usb_z)):
+            with Locations((-15, 0, 0), (15, 0, 0)):
+                Box(13, WALL * 4, 7, mode=Mode.SUBTRACT)
+
+        # 9. Lid Mounts (Corner M3 Heat-Set Insert Holes)
         for x_sign in [-1, 1]:
             for y_sign in [-1, 1]:
                 with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, PUMP_H / 2.0 - 4.0)):

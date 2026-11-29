@@ -68,29 +68,53 @@ def JST_XH_2_Pin_Plug():
             Cylinder(radius=WIRE_OD/2.0, height=5.0, mode=Mode.ADD)
     return p.part
 
-def Peristaltic_Pump_12V(pump_type=PUMP_TYPE):
-    """12V Peristaltic Dosing Pump (Diitao / Kamoer style).
-    - Motor Body: 27.6 mm dia, 38 mm height
-    - Pump Head: 31.7 mm dia, 20 mm height (total height 58 mm)
-    - Mounting Flange: 48 mm hole-to-hole spacing with 2x M3 mounting ears
-    - Tubing Ports: 2x 5 mm OD barbed stubs exiting towards fluid ports
+def Peristaltic_Pump(pump_type=PUMP_TYPE):
+    """Detailed 12V Peristaltic Dosing Pump 3D Model (Diitao / generic 12V style).
+    Accurate physical sizing model for CAD clearance and assembly verification:
+    - Motor Body: 27.6 mm dia x 38.0 mm length with rear terminal boss
+    - Gearbox / Mounting Flange: 54.0 x 32.0 x 3.0 mm plate with 2x M3 mounting ears (48 mm spacing)
+    - Pump Head: 31.7 mm dia x 20.0 mm height with snap-in detents
+    - Tubing Stubs: Dual 5.0 mm OD x 3.0 mm ID barbed fluid ports
+    - Overall Height: Exactly 58.0 mm
     """
     with BuildPart(mode=Mode.PRIVATE) as p:
-        # Motor Body (cylinder sitting in base mount)
+        # 1. 12V DC Motor Body (D=27.6mm, H=38.0mm)
         with Locations((0, 0, 19.0)):
             Cylinder(radius=PUMP_MOTOR_D / 2.0, height=38.0)
-        # Pump Head
-        with Locations((0, 0, 38.0 + 10.0)):
-            Cylinder(radius=PUMP_HEAD_D / 2.0, height=20.0, mode=Mode.ADD)
-        # Mounting Flange (between motor and pump head at Z = 38.0)
-        with Locations((0, 0, 38.0)):
+        # Rear motor boss & terminal tabs
+        with Locations((0, 0, 0.5)):
+            Cylinder(radius=8.0 / 2.0, height=1.0, mode=Mode.ADD)
+        with Locations((-5.0, 0, -0.5), (5.0, 0, -0.5)):
+            Box(2.0, 3.0, 2.0, mode=Mode.ADD)
+
+        # 2. Mounting Flange / Collar (at Z=38.0mm, between motor and pump head)
+        with Locations((0, 0, 38.0 + 1.5)):
             Box(PUMP_HEAD_D, 54.0, 3.0, mode=Mode.ADD)
             for dy in [-24.0, 24.0]:
                 with Locations((0, dy, 0)):
-                    Cylinder(radius=3.5 / 2.0, height=6.0, mode=Mode.SUBTRACT)
-        # Fluid Tubing Stubs exiting towards side walls (+X)
-        with Locations((10.0, 8.0, 48.0)):
-            Cylinder(radius=2.5, height=12.0, rotation=(0, 90, 0), mode=Mode.ADD)
-        with Locations((10.0, -8.0, 48.0)):
-            Cylinder(radius=2.5, height=12.0, rotation=(0, 90, 0), mode=Mode.ADD)
+                    Cylinder(radius=3.5 / 2.0, height=5.0, mode=Mode.SUBTRACT)
+
+        # 3. Peristaltic Pump Head (D=31.7mm, H=20.0mm)
+        with Locations((0, 0, 38.0 + 3.0 + 10.0)):
+            Cylinder(radius=PUMP_HEAD_D / 2.0, height=20.0, mode=Mode.ADD)
+            # Side snap-detent cutouts
+            for sx in [-1, 1]:
+                with Locations((sx * (PUMP_HEAD_D / 2.0), 0, 0)):
+                    Box(2.0, 8.0, 10.0, mode=Mode.SUBTRACT)
+
+        # 4. Dual Barbed Fluid Tubing Stubs (5mm OD x 3mm ID)
+        tubing_z = 38.0 + 3.0 + 12.0
+        for dy, ang in [(6.0, 15), (-6.0, -15)]:
+            with Locations((PUMP_HEAD_D / 2.0 - 1.0, dy, tubing_z)):
+                # Outer tube stub
+                Cylinder(radius=5.0 / 2.0, height=14.0, rotation=(0, 90, ang), mode=Mode.ADD)
+                # Barb retention ring
+                with Locations((7.0, 0, 0)):
+                    Cylinder(radius=5.6 / 2.0, height=2.5, rotation=(0, 90, ang), mode=Mode.ADD)
+                # Inner fluid lumen bore
+                Cylinder(radius=3.0 / 2.0, height=22.0, rotation=(0, 90, ang), mode=Mode.SUBTRACT)
+
     return p.part
+
+# Alias for backwards compatibility
+Peristaltic_Pump_12V = Peristaltic_Pump

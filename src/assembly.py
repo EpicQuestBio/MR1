@@ -263,7 +263,7 @@ def Pump_Module_Assembly(include_pumps=True):
         for side in [-1, 1]:
             rot_z = 0 if side > 0 else 180
             p = Peristaltic_Pump_12V().move(
-                Location((side * (BASE_W / 4.0), 20.0, z_pump_base), (0, 0, rot_z))
+                Location((side * (BASE_W / 4.0), -20.0, z_pump_base), (0, 0, rot_z))
             )
             parts.append(p)
     return Compound(children=parts)
