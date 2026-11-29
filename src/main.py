@@ -32,6 +32,73 @@ from src.torque_cap import Torque_Cap_Outer, Torque_Cap_Inner
 from src.housing import Housing_Pump_Case, Housing_Pump_Lid, Housing_Case_Reader, Housing_Lid_Reader
 from src.connectors import JST_XH_2_Pin_Header, JST_XH_2_Pin_Plug, USB_C_Panel_Mount, Luer_Bulkhead_Panel_Mount
 
+# Mapping of 3D solids and 2D DXF sketches to organized device and tool subdirectories
+DEVICE_MAP = {
+    # 1. Reader Enclosure & Mechanical Components
+    "Housing_Case_Reader": "reader",
+    "Housing_Lid_Reader": "reader",
+    "Torque_Cap_Outer": "reader",
+    "Torque_Cap_Inner": "reader",
+    "Pressure_Puck": "reader",
+    "Threaded_Luer_Adapter": "reader",
+    "Elbow_Adapter": "reader",
+    "USB_C_Panel_Mount": "reader",
+    "Luer_Bulkhead_Panel_Mount": "reader",
+    "PCB_Main_Reader": "reader",
+    "PCB_DXF": "reader",
+    "PCB_Main_Reader_DXF": "reader",
+
+    # 2. Cartridge & Flowcell Components
+    "PTFE_Interposer": "cartridge",
+    "PTFE_Interposer_KiCad": "cartridge",
+    "PCB_Rigid_Active": "cartridge",
+    "PCB_Amplifier_Flipped": "cartridge",
+    "PCB_Amplifier_KiCad": "cartridge",
+    "Bottom_Pusher_Plate": "cartridge",
+    "Plate_1_Base_Hex": "cartridge",
+    "Carrier_Frame_Hex": "cartridge",
+    "Plate_3_Top_Hex": "cartridge",
+    "Nanopore_Carrier": "cartridge",
+    "Nanopore_Wafer_Silicon": "cartridge",
+    "Cast_Nanopore_Wafer_Gasket": "cartridge",
+    "Fitted_Amplifier_Gasket": "cartridge",
+    "Silver_Chloride_Ribbon_Pads_Top": "cartridge",
+    "Silver_Chloride_Ribbon_Pads_Bottom": "cartridge",
+    "PP_Shim": "cartridge",
+    "Delrin_Block_Thin": "cartridge",
+    "Delrin_Block_Thick": "cartridge",
+    "Printed_Spacer": "cartridge",
+    "Pogo_Pin_Array": "cartridge",
+    "PCB_Amplifier_DXF": "cartridge",
+    "Interposer_DXF": "cartridge",
+    "PCB_Interposer_DXF": "cartridge",
+    "Plate_1_Base_DXF": "cartridge",
+    "Plate_2_Channel_DXF": "cartridge",
+    "Plate_3_Top_DXF": "cartridge",
+    "PCB_Nanopore_Carrier_DXF": "cartridge",
+    "Bottom_Pusher_Plate_DXF": "cartridge",
+    "Gasket_Top_DXF": "cartridge",
+    "Gasket_Bottom_DXF": "cartridge",
+    "Gasket_Main_DXF": "cartridge",
+
+    # 3. Pump Module Components
+    "Housing_Pump_Case": "pump",
+    "Housing_Pump_Lid": "pump",
+    "PCB_Pump_Controller": "pump",
+    "JST_XH_2_Pin_Header": "pump",
+    "JST_XH_2_Pin_Plug": "pump",
+    "PCB_Pump_Controller_DXF": "pump",
+
+    # 4. Tooling & Molds
+    "Nanopore_Wafer_Mold_Left": "tooling",
+    "Nanopore_Wafer_Mold_Right": "tooling",
+    "Amplifier_Gasket_Mold_Left": "tooling",
+    "Amplifier_Gasket_Mold_Right": "tooling",
+    "Concentric_Guard_Mold_Plate_Top": "tooling",
+    "Bottom_Fluidic_Electrode_Mold_Plate": "tooling",
+    "MidLayer_PVA_Alignment_Frame": "tooling",
+}
+
 def export_all():
     exports_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "exports")
     os.makedirs(exports_dir, exist_ok=True)
@@ -106,22 +173,28 @@ def export_all():
     cli_args = [arg for arg in sys.argv[1:] if arg not in ("--viewer", "--show", "-v")]
     target = cli_args[0] if len(cli_args) > 0 else "all"
 
-    # Export 3D Solids
+    # Export 3D Solids into device and tool subdirectories
     for name, part in parts_3d.items():
         if target in ("all", name, "3d"):
-            print(f"Exporting 3D: {name}...")
+            subfolder = DEVICE_MAP.get(name, "")
+            target_dir = os.path.join(exports_dir, subfolder) if subfolder else exports_dir
+            os.makedirs(target_dir, exist_ok=True)
+            print(f"Exporting 3D: {name} -> {subfolder or 'root'}...")
             try:
-                step_path = os.path.join(exports_dir, f"{name}.step")
-                stl_path = os.path.join(exports_dir, f"{name}.stl")
+                step_path = os.path.join(target_dir, f"{name}.step")
+                stl_path = os.path.join(target_dir, f"{name}.stl")
                 export_step(part, step_path)
                 export_stl(part, stl_path)
             except Exception as e:
                 print(f"Failed to export {name}: {e}")
 
-    # Export 2D DXF Sketches
+    # Export 2D DXF Sketches into device and tool subdirectories
     for name, part in parts_dxf.items():
         if target in ("all", name, "dxf"):
-            print(f"Exporting DXF: {name}...")
+            subfolder = DEVICE_MAP.get(name, "")
+            target_dir = os.path.join(exports_dir, subfolder) if subfolder else exports_dir
+            os.makedirs(target_dir, exist_ok=True)
+            print(f"Exporting DXF: {name} -> {subfolder or 'root'}...")
             try:
                 exporter = ExportDXF(unit=Unit.MM)
                 if isinstance(part, Sketch):
@@ -134,7 +207,7 @@ def export_all():
                     exporter.add_shape(s.sketch)
                 else:
                     exporter.add_shape(part)
-                dxf_path = os.path.join(exports_dir, f"{name}.dxf")
+                dxf_path = os.path.join(target_dir, f"{name}.dxf")
                 exporter.write(dxf_path)
             except Exception as e:
                 print(f"Failed to export DXF {name}: {e}")

@@ -27,6 +27,16 @@ class TestExportsE2E(unittest.TestCase):
         if not EXPORTS_DIR.exists():
             raise unittest.SkipTest("exports/ directory does not exist. Run export_manager.py first.")
 
+    def find_deliverable(self, filename):
+        """Locate deliverable in exports root or categorized device/tool subdirectories."""
+        direct = EXPORTS_DIR / filename
+        if direct.exists():
+            return direct
+        matches = list(EXPORTS_DIR.glob(f"**/{filename}"))
+        if matches:
+            return matches[0]
+        return direct
+
     def test_cad_stl_deliverables(self):
         """Verify all 30 required 3D printable STL files exist and are valid meshes."""
         expected_stls = [
@@ -64,7 +74,7 @@ class TestExportsE2E(unittest.TestCase):
         ]
 
         for stl_name in expected_stls:
-            path = EXPORTS_DIR / stl_name
+            path = self.find_deliverable(stl_name)
             if not path.exists():
                 self.skipTest(f"Missing required STL deliverable: {stl_name} (skipping)")
             self.assertTrue(path.exists(), f"Missing required STL deliverable: {stl_name}")
@@ -93,7 +103,7 @@ class TestExportsE2E(unittest.TestCase):
         ]
 
         for step_name in expected_steps:
-            path = EXPORTS_DIR / step_name
+            path = self.find_deliverable(step_name)
             if not path.exists():
                 self.skipTest(f"Missing required STEP deliverable: {step_name} (skipping)")
             self.assertTrue(path.exists(), f"Missing required STEP deliverable: {step_name}")
@@ -121,7 +131,7 @@ class TestExportsE2E(unittest.TestCase):
         ]
 
         for dxf_name in expected_dxfs:
-            path = EXPORTS_DIR / dxf_name
+            path = self.find_deliverable(dxf_name)
             if not path.exists():
                 self.skipTest(f"Missing required DXF deliverable: {dxf_name} (skipping)")
             self.assertTrue(path.exists(), f"Missing required DXF deliverable: {dxf_name}")

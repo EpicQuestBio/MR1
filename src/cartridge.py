@@ -157,7 +157,11 @@ def Silver_Chloride_Ribbon_Pads(top=True, length=2.0, width=0.8, thickness=0.1):
 def PTFE_Interposer_KiCad() -> Compound:
     """Imports the 3D model exported from KiCad (PTFE_Interposer_kicad.step)."""
     repo_root = Path(__file__).resolve().parent.parent
-    step_path = repo_root / "exports" / "PTFE_Interposer_kicad.step"
+    step_path = repo_root / "exports" / "cartridge" / "PTFE_Interposer_kicad.step"
+    if not step_path.exists():
+        legacy_path = repo_root / "exports" / "PTFE_Interposer_kicad.step"
+        if legacy_path.exists():
+            step_path = legacy_path
     if not step_path.exists():
         import shutil
         import subprocess
@@ -558,7 +562,11 @@ def PCB_Amplifier_KiCad(flipped: bool = True, thickness: float = 1.5) -> Compoun
     by thickness so the substrate occupies Z in [0, thickness].
     """
     repo_root = Path(__file__).resolve().parent.parent
-    step_path = repo_root / "exports" / "PCB_Amplifier_kicad.step"
+    step_path = repo_root / "exports" / "cartridge" / "PCB_Amplifier_kicad.step"
+    if not step_path.exists():
+        legacy_path = repo_root / "exports" / "PCB_Amplifier_kicad.step"
+        if legacy_path.exists():
+            step_path = legacy_path
     if not step_path.exists():
         import shutil
         import subprocess

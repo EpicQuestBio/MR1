@@ -406,21 +406,25 @@ def export_kicad_3d(verbose=True):
     boards = [
         {
             "name": "PCB_Amplifier_kicad",
+            "folder": "cartridge",
             "pcb": REPO_ROOT / "Amplifier" / "Amplifier.kicad_pcb",
             "origin": "43.7042x42.0206mm",
         },
         {
             "name": "PTFE_Interposer_kicad",
+            "folder": "cartridge",
             "pcb": REPO_ROOT / "Interposer" / "Interposer.kicad_pcb",
             "origin": "43.7042x42.0206mm",
         },
         {
             "name": "PCB_Main_Reader_kicad",
+            "folder": "reader",
             "pcb": REPO_ROOT / "MR1" / "MR1.kicad_pcb",
             "origin": None,
         },
         {
             "name": "PCB_Pump_Controller_kicad",
+            "folder": "pump",
             "pcb": REPO_ROOT / "Pump" / "Pump.kicad_pcb",
             "origin": None,
         },
@@ -431,8 +435,10 @@ def export_kicad_3d(verbose=True):
         if not pcb_file.exists():
             continue
         base_name = b["name"]
-        stl_out = EXPORTS_DIR / f"{base_name}.stl"
-        step_out = EXPORTS_DIR / f"{base_name}.step"
+        target_dir = EXPORTS_DIR / b.get("folder", "")
+        target_dir.mkdir(parents=True, exist_ok=True)
+        stl_out = target_dir / f"{base_name}.stl"
+        step_out = target_dir / f"{base_name}.step"
 
         # 1. Export STL
         cmd_stl = [kicad_cli, "pcb", "export", "stl", "--subst-models", "-o", str(stl_out)]
