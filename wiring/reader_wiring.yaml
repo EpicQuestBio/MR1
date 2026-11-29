@@ -1,5 +1,5 @@
 metadata:
-  title: MR1 Nanopore Reader - Electrical Wiring & Interconnect Harness
+  title: MR1 Nanopore Reader - Electrical Wiring and Interconnect Harness
   description: Complete inter-board power, digital USB-C/SBU, 14-pin FPC analog headstage, dual NEMA 11 stepper pumps, and 12-pin coaxial pogo pin interconnect
   author: Molecular Reality Corp / MR1 Team
   version: 2.0.0
@@ -29,7 +29,7 @@ connectors:
     subtype: female
     manufacturer: GCT
     mpn: USB4085-GF-A
-    notes: Pump Controller rear panel USB-PD & Host Data Input (J7)
+    notes: Pump Controller rear panel USB-PD and Host Data Input (J7)
     pinlabels: [GND, VBUS, CC1, DP, DN, SBU1, CC2, SBU2]
 
   J_PUMP_MR1_OUT:

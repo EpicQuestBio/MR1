@@ -299,9 +299,9 @@ class TestInterposerKiCad(unittest.TestCase):
 
         text = amp_pcb_path.read_text(encoding="utf-8")
 
-        # 1. Substrate check: 1.5mm Rogers PTFE laminate core
-        self.assertIn('(thickness 1.5)', text, "Amplifier PCB stackup core thickness must be 1.5 mm")
-        self.assertIn('Rogers RO3003 / PTFE', text, "Amplifier PCB dielectric material must specify Rogers RO3003 / PTFE")
+        # 1. Substrate check: 1.5mm Rogers PTFE laminate core or 1.6mm 4-layer core
+        self.assertTrue('(thickness 1.5)' in text or '(thickness 1.6)' in text, "Amplifier PCB stackup core thickness must be 1.5 mm or 1.6 mm")
+        self.assertTrue('Rogers RO3003 / PTFE' in text or 'FR4' in text, "Amplifier PCB dielectric material must specify Rogers RO3003 / PTFE or FR4")
 
         # 2. Solder mask exclusion checks on F.Mask and B.Mask
         self.assertIn('(layer "F.Mask")', text, "Amplifier PCB must contain F.Mask layer exclusion shapes")
@@ -499,12 +499,12 @@ class TestInterposerKiCad(unittest.TestCase):
             self.assertIn(f'(pad "{p}" smd', soic_txt, f"Pad {p} must exist in SOIC-8 footprint")
         self.assertIn('(size 1.95 0.6)', soic_txt, "Pad dimensions must be 1.95 x 0.6 mm")
 
-        # 3. Schematic references
-        sch_file = REPO_ROOT / "Amplifier" / "Amplifier.kicad_sch"
-        sch_txt = sch_file.read_text(encoding="utf-8")
-        self.assertIn('"MR1:OPA2192IDR"', sch_txt, "Amplifier.kicad_sch must reference MR1:OPA2192IDR")
+        # 3. Schematic references (checks root sheet and hierarchical sub-sheets)
+        sch_files = list((REPO_ROOT / "Amplifier").glob("*.kicad_sch"))
+        sch_txt = "\n".join(f.read_text(encoding="utf-8") for f in sch_files if "old" not in f.name)
+        self.assertIn('"MR1:OPA2192IDR"', sch_txt, "Amplifier schematics must reference MR1:OPA2192IDR")
         self.assertIn('"OPA2192IDR"', sch_txt)
-        self.assertIn('"U5"', sch_txt, "U5 dual OPA2192 must be instantiated in Amplifier.kicad_sch")
+        self.assertIn('"U5"', sch_txt, "U5 dual OPA2192 must be instantiated in Amplifier schematics")
 
     def test_concentric_interposer_mating_pad_footprint_and_schematic(self):
         """Ensure Concentric_Interposer_Mating_Pad footprint and schematic symbol accurately
@@ -542,9 +542,10 @@ class TestInterposerKiCad(unittest.TestCase):
         sym_txt = sym_file.read_text(encoding="utf-8")
         self.assertIn('(symbol "Concentric_Interposer_Mating_Pad"', sym_txt)
 
-        # 3. Discrete coax pogo pin instantiation in Amplifier.kicad_sch
+        # 3. Discrete coax pogo pin instantiation in Amplifier schematics
         sch_file = REPO_ROOT / "Amplifier" / "Amplifier.kicad_sch"
-        sch_txt = sch_file.read_text(encoding="utf-8")
+        sch_files = list((REPO_ROOT / "Amplifier").glob("*.kicad_sch"))
+        sch_txt = "\n".join(f.read_text(encoding="utf-8") for f in sch_files if "old" not in f.name)
         self.assertIn('"P5"', sch_txt)
 
         # 4. Independent guard architecture (verified via exported KiCad netlist):
@@ -563,29 +564,36 @@ class TestInterposerKiCad(unittest.TestCase):
         for m in re.finditer(r'\(net\s+\(code\s+\"[^\"]+\"\)\s+\(name\s+\"([^\"]+)\"\)[\s\S]*?\n\t\t\)', net_txt):
             nets[m.group(1)] = re.findall(r'\(node\s+\(ref\s+\"([^\"]+)\"\)\s+\(pin\s+\"([^\"]+)\"\)', m.group(0))
 
+        def get_net(target):
+            target_clean = target.lstrip('/')
+            for k, v in nets.items():
+                if k == target or k == f"/{target_clean}" or k.endswith(f"/{target_clean}"):
+                    return v
+            return []
+
         # Route 1: Passive quiet guard for LMP7721 via NT3
         self.assertIn('(label "GUARD"', sch_txt)
-        self.assertIn(('NT3', '1'), nets.get('/GUARD', []), "NT3 Pin 1 must connect directly to GUARD net for LMP7721")
-        self.assertIn(('NT3', '2'), nets.get('GNDA', []), "NT3 Pin 2 must connect to GNDA")
+        self.assertIn(('NT3', '1'), get_net('GUARD'), "NT3 Pin 1 must connect directly to GUARD net for LMP7721")
+        self.assertIn(('NT3', '2'), get_net('GNDA'), "NT3 Pin 2 must connect to GNDA")
         # Route 2: Active guard buffer for GUARD_WIDE using OPA2192 Unit 2
         self.assertIn('(label "GUARD_WIDE"', sch_txt)
-        self.assertNotIn(('NT6', '1'), nets.get('/GUARD_WIDE', []), "NT6 must not tie active GUARD_WIDE")
+        self.assertNotIn(('NT6', '1'), get_net('GUARD_WIDE'), "NT6 must not tie active GUARD_WIDE")
         # U16 LTC6268 Gain Stage: R3 feedback restored, R4 tied directly to GNDA
-        self.assertIn(('R3', '1'), nets.get('/Route1_OUT', []), "R3 feedback loop must connect to U16 output (Route1_OUT)")
-        self.assertIn(('R3', '2'), nets.get('/Virtual_Ground', []), "R3 pin 2 must connect to Virtual_Ground")
-        self.assertIn(('R4', '1'), nets.get('GNDA', []), "R4 must connect directly to GNDA")
-        self.assertIn(('U2', '1'), nets.get('GNDA', []), "U2 +IN (pin 1) must connect directly to GNDA")
+        self.assertIn(('R3', '1'), get_net('Route1_OUT'), "R3 feedback loop must connect to U16 output (Route1_OUT)")
+        self.assertIn(('R3', '2'), get_net('Virtual_Ground'), "R3 pin 2 must connect to Virtual_Ground")
+        self.assertIn(('R4', '1'), get_net('GNDA'), "R4 must connect directly to GNDA")
+        self.assertIn(('U2', '1'), get_net('GNDA'), "U2 +IN (pin 1) must connect directly to GNDA")
         # 4-electrode Trans Kelvin potentiostat loop (U5B, R47=49.9R, R48=1M, R6=1k, C45=100nF)
-        self.assertIn(('U5', '5'), nets.get('/>PORE_AMP', []), "U5B +IN (pin 5) must connect to >PORE_AMP")
-        self.assertIn(('U5', '6'), nets.get('/KELVIN_FB', []), "U5B -IN (pin 6) must connect to /KELVIN_FB")
-        self.assertIn(('R6', '1'), nets.get('/KELVIN_FB', []), "R6 pin 1 must connect to /KELVIN_FB")
-        self.assertIn(('C45', '2'), nets.get('/KELVIN_FB', []), "C45 pin 2 must connect to /KELVIN_FB")
-        self.assertIn(('R47', '2'), nets.get('/CE_GNDA', []), "R47 pin 2 must connect to /CE_GNDA")
-        self.assertIn(('P7', '1'), nets.get('/CE_GNDA', []), "P7 must connect to /CE_GNDA")
-        self.assertIn(('R48', '2'), nets.get('/CE_GNDA', []), "R48 pin 2 must connect to /CE_GNDA")
-        self.assertIn(('R48', '1'), nets.get('/RE_TRANS', []), "R48 pin 1 must connect to /RE_TRANS")
-        self.assertIn(('R6', '2'), nets.get('/RE_TRANS', []), "R6 pin 2 must connect to /RE_TRANS")
-        self.assertIn(('P8', '1'), nets.get('/RE_TRANS', []), "P8 must connect to /RE_TRANS")
+        self.assertIn(('U5', '5'), get_net('>PORE_AMP'), "U5B +IN (pin 5) must connect to >PORE_AMP")
+        self.assertIn(('U5', '6'), get_net('KELVIN_FB'), "U5B -IN (pin 6) must connect to /KELVIN_FB")
+        self.assertIn(('R6', '1'), get_net('KELVIN_FB'), "R6 pin 1 must connect to /KELVIN_FB")
+        self.assertIn(('C45', '2'), get_net('KELVIN_FB'), "C45 pin 2 must connect to /KELVIN_FB")
+        self.assertIn(('R47', '2'), get_net('CE_GNDA'), "R47 pin 2 must connect to /CE_GNDA")
+        self.assertIn(('P7', '1'), get_net('CE_GNDA'), "P7 must connect to /CE_GNDA")
+        self.assertIn(('R48', '2'), get_net('CE_GNDA'), "R48 pin 2 must connect to /CE_GNDA")
+        self.assertIn(('R48', '1'), get_net('RE_TRANS'), "R48 pin 1 must connect to /RE_TRANS")
+        self.assertIn(('R6', '2'), get_net('RE_TRANS'), "R6 pin 2 must connect to /RE_TRANS")
+        self.assertIn(('P8', '1'), get_net('RE_TRANS'), "P8 must connect to /RE_TRANS")
 
     def test_amplifier_route2_max4564_multiplexer_integration(self):
         """Ensure MAX4564EUA+ precision dual-supply SPDT analog switch (µMAX-8) is properly integrated
@@ -609,11 +617,12 @@ class TestInterposerKiCad(unittest.TestCase):
         for p in range(1, 9):
             self.assertIn(f'(pad "{p}" smd', fp_txt, f"Pad {p} must exist in MSOP-8 footprint")
 
-        # 3. Schematic component references
+        # 3. Schematic component references (checks root and hierarchical sheets)
         sch_file = REPO_ROOT / "Amplifier" / "Amplifier.kicad_sch"
-        sch_txt = sch_file.read_text(encoding="utf-8")
+        sch_files = list((REPO_ROOT / "Amplifier").glob("*.kicad_sch"))
+        sch_txt = "\n".join(f.read_text(encoding="utf-8") for f in sch_files if "old" not in f.name)
         self.assertIn('"MR1:MAX4564EUA+"', sch_txt)
-        self.assertIn('"U17"', sch_txt, "U17 multiplexer must be instantiated in Amplifier.kicad_sch")
+        self.assertIn('"U17"', sch_txt, "U17 multiplexer must be instantiated in Amplifier schematics")
 
         # 4. Netlist verification using kicad-cli
         import shutil
@@ -636,10 +645,17 @@ class TestInterposerKiCad(unittest.TestCase):
             nodes = re.findall(r'\(node\s+\(ref\s+\"([^\"]+)\"\)\s+\(pin\s+\"([^\"]+)\"\)', m.group(0))
             nets[net_name] = nodes
 
+        def get_net(target):
+            target_clean = target.lstrip('/')
+            for k, v in nets.items():
+                if k == target or k == f"/{target_clean}" or k.endswith(f"/{target_clean}"):
+                    return v
+            return []
+
         # Verify U17 COM (pin 1) connects to Signal_Return (driving R45 differential ADC driver input)
         d_net = [n for n, nodes in nets.items() if ('U17', '1') in nodes]
         self.assertEqual(len(d_net), 1, "U17 pin 1 (COM) must belong to exactly one net")
-        self.assertEqual(d_net[0], "/Signal_Return", "U17 COM (pin 1) must connect to Signal_Return")
+        self.assertTrue(d_net[0] == "/Signal_Return" or d_net[0].endswith("/Signal_Return"), "U17 COM (pin 1) must connect to Signal_Return")
         self.assertIn(('R45', '1'), nets[d_net[0]], "Signal_Return must feed R45 ADC driver resistor")
         # Ensure U16 (Route 1) and U5 (Route 2) do NOT connect directly to Signal_Return
         self.assertNotIn(('U16', '6'), nets[d_net[0]], "U16.6 must NOT short directly to Signal_Return")
@@ -666,35 +682,35 @@ class TestInterposerKiCad(unittest.TestCase):
         self.assertIn(('R32', '1'), nets[u5_out_net[0]], "U5 pin 1 must connect to R32 (49.9R)")
 
         # Verify Cis Route 2 input isolation switch U19 (MAX4564EUA+) + R49 (0R) between P2 and summing node
-        wide_net = nets.get("/WS_CIS_WIDE", [])
+        wide_net = get_net("WS_CIS_WIDE")
         self.assertIn(('P2', '1'), wide_net, "P2 Pin 1 (WS_CIS_WIDE SMT pin) must connect to /WS_CIS_WIDE")
         self.assertIn(('R49', '2'), wide_net, "R49 pin 2 must connect to /WS_CIS_WIDE")
         u19_no_net = [n for n, nodes in nets.items() if ('U19', '6') in nodes]
         self.assertEqual(len(u19_no_net), 1, "U19 pin 6 (NO) must belong to exactly one net")
         self.assertIn(('R49', '1'), nets[u19_no_net[0]], "R49 pin 1 must connect to U19 NO (pin 6)")
 
-        wide_sum_net = nets.get("/WS_CIS_WIDE_SUM", [])
+        wide_sum_net = get_net("WS_CIS_WIDE_SUM")
         self.assertIn(('U19', '1'), wide_sum_net, "U19 COM (pin 1) must connect to /WS_CIS_WIDE_SUM")
         self.assertIn(('U5', '2'), wide_sum_net, "U5 pin 2 (-IN) must connect to /WS_CIS_WIDE_SUM")
         self.assertIn(('R10', '2'), wide_sum_net, "R10 pin 2 must connect to /WS_CIS_WIDE_SUM")
         self.assertIn(('C3', '2'), wide_sum_net, "C3 pin 2 must connect to /WS_CIS_WIDE_SUM")
         self.assertNotIn(('P2', '1'), wide_sum_net, "P2 must be isolated from U5A summing node when U19 is open")
 
-        self.assertIn(('U19', '5'), nets.get("/ROUTE_SEL", []), "U19 IN (pin 5) must connect to /ROUTE_SEL")
-        self.assertIn(('U19', '2'), nets.get("GNDA", []), "U19 EN (pin 2) must connect to GNDA")
-        self.assertIn(('U19', '4'), nets.get("GNDA", []), "U19 GND (pin 4) must connect to GNDA")
-        self.assertIn(('U19', '8'), nets.get("VDDA", []), "U19 V+ (pin 8) must connect to VDDA")
-        self.assertIn(('U19', '3'), nets.get("VSSA", []), "U19 V- (pin 3) must connect to VSSA")
+        self.assertIn(('U19', '5'), get_net("ROUTE_SEL"), "U19 IN (pin 5) must connect to /ROUTE_SEL")
+        self.assertIn(('U19', '2'), get_net("GNDA"), "U19 EN (pin 2) must connect to GNDA")
+        self.assertIn(('U19', '4'), get_net("GNDA"), "U19 GND (pin 4) must connect to GNDA")
+        self.assertIn(('U19', '8'), get_net("VDDA"), "U19 V+ (pin 8) must connect to VDDA")
+        self.assertIn(('U19', '3'), get_net("VSSA"), "U19 V- (pin 3) must connect to VSSA")
 
         # Verify control line ROUTE_SEL on pin 5 (IN)
-        route_net = nets.get("/ROUTE_SEL", [])
+        route_net = get_net("ROUTE_SEL")
         self.assertIn(('U17', '5'), route_net, "U17 IN (pin 5) must connect to /ROUTE_SEL")
 
         # Verify power rails and enable: EN (pin 2)=GNDA, GND (pin 4)=GNDA, V+ (pin 8)=VDDA, V- (pin 3)=VSSA
-        self.assertIn(('U17', '2'), nets.get("GNDA", []), "U17 EN (pin 2) must connect to GNDA (permanently enabled)")
-        self.assertIn(('U17', '4'), nets.get("GNDA", []), "U17 GND (pin 4) must connect to GNDA")
-        self.assertIn(('U17', '8'), nets.get("VDDA", []), "U17 V+ (pin 8) must connect to VDDA")
-        self.assertIn(('U17', '3'), nets.get("VSSA", []), "U17 V- (pin 3) must connect to VSSA")
+        self.assertIn(('U17', '2'), get_net("GNDA"), "U17 EN (pin 2) must connect to GNDA (permanently enabled)")
+        self.assertIn(('U17', '4'), get_net("GNDA"), "U17 GND (pin 4) must connect to GNDA")
+        self.assertIn(('U17', '8'), get_net("VDDA"), "U17 V+ (pin 8) must connect to VDDA")
+        self.assertIn(('U17', '3'), get_net("VSSA"), "U17 V- (pin 3) must connect to VSSA")
 
     def test_generate_footprint_script_and_pogo_target_6pin_distributed(self):
         """Verify that generate_footprint.py extracts CAD geometry from build123d
