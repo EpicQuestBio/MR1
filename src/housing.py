@@ -107,16 +107,16 @@ def Housing_Pump_Lid():
         with BuildPart(mode=Mode.PRIVATE) as lip:
             Box(BASE_W - 2*WALL - 0.4, BASE_L - 2*WALL - 0.4, local_seal_lip_h)
             Box(BASE_W - 2*WALL - 0.4 - 3.0, BASE_L - 2*WALL - 0.4 - 3.0, local_seal_lip_h + 0.1, mode=Mode.SUBTRACT)
-        with Locations((0, 0, -lid_thick/2.0 - local_seal_lip_h/2.0 + 0.1)):
+        with Locations((0, 0, -lid_thick/2.0 - local_seal_lip_h/2.0 + 0.05)):
             insert(lip.part, mode=Mode.ADD)
 
         # Bottom O-Ring Groove
+        with BuildPart(mode=Mode.PRIVATE) as groove:
+            with BuildSketch():
+                Rectangle(BASE_W - 8.0 + 1.0, BASE_L - 8.0 + 1.0)
+                Rectangle(BASE_W - 8.0 - 1.0, BASE_L - 8.0 - 1.0, mode=Mode.SUBTRACT)
+            extrude(amount=1.5)
         with Locations((0, 0, -lid_thick/2.0)):
-            with BuildPart(mode=Mode.PRIVATE) as groove:
-                with BuildSketch():
-                    Rectangle(BASE_W - 8.0 + 1.0, BASE_L - 8.0 + 1.0)
-                    Rectangle(BASE_W - 8.0 - 1.0, BASE_L - 8.0 - 1.0, mode=Mode.SUBTRACT)
-                extrude(amount=1.5)
             insert(groove.part, mode=Mode.SUBTRACT)
 
     return p.part
@@ -252,8 +252,13 @@ def Housing_Lid_Reader():
                 fillet(edges_z, radius=WALL)
 
         # 2. Inset indexing lip at bottom extending down to Z = -27.5
-        with Locations((0, 0, -lid_thick - 1.25)):
-            Box(BASE_W - 2 * WALL - 0.4, BASE_L - 2 * WALL - 0.4, 2.5)
+        lip_outer_w = BASE_W - 2 * WALL - 0.4
+        lip_inner_w = BASE_W - 2 * WALL - 0.4 - 3.0
+        with BuildPart(mode=Mode.PRIVATE) as lip:
+            Box(lip_outer_w, lip_outer_w, SEAL_LIP_H)
+            Box(lip_inner_w, lip_inner_w, SEAL_LIP_H + 0.1, mode=Mode.SUBTRACT)
+        with Locations((0, 0, -lid_thick - SEAL_LIP_H / 2.0 + 0.05)):
+            insert(lip.part, mode=Mode.ADD)
 
         # 3. Fillet top outer perimeter edges of base plate (at Z = 0)
         top_outer_edges = [e for e in p.edges() if abs(e.center().Z) < 0.01 and e.geom_type == GeomType.LINE]
@@ -261,10 +266,10 @@ def Housing_Lid_Reader():
             fillet(top_outer_edges, radius=2.5)
 
         # 4. Hollow internal bucket from Z = -ceiling_thick down to bottom
-        bucket_h = lid_thick - ceiling_thick + 2.5 + 2.0 # 26.0 mm height
+        bucket_h = lid_thick - ceiling_thick + SEAL_LIP_H + 2.0 # 24.5 mm height
         bucket_z = -ceiling_thick - bucket_h / 2.0
         with BuildPart(mode=Mode.PRIVATE) as bucket:
-            Box(lid_w - 2 * WALL - 4.0, lid_l - 2 * WALL - 4.0, bucket_h)
+            Box(lip_inner_w, lip_inner_w, bucket_h)
             bedges = bucket.edges().filter_by(Axis.Z)
             if bedges:
                 fillet(bedges, radius=3.0)
@@ -340,21 +345,22 @@ def Housing_Lid_Reader():
                 with Locations((mx, my, -2.5)):
                     Cylinder(radius=6.0 / 2.0, height=5.1, mode=Mode.SUBTRACT)
 
-        # 15. Underside O-Ring Groove
+        # 15. Underside O-Ring Groove (Built at origin, then placed at Z = -lid_thick)
+        with BuildPart(mode=Mode.PRIVATE) as ogroove:
+            with BuildSketch():
+                Rectangle(BASE_W - 8.0 + 1.0, BASE_L - 8.0 + 1.0)
+                Rectangle(BASE_W - 8.0 - 1.0, BASE_L - 8.0 - 1.0, mode=Mode.SUBTRACT)
+            extrude(amount=1.5)
         with Locations((0, 0, -lid_thick)):
-            with BuildPart(mode=Mode.PRIVATE) as ogroove:
-                with BuildSketch():
-                    Rectangle(BASE_W - 8.0 + 1.0, BASE_L - 8.0 + 1.0)
-                    Rectangle(BASE_W - 8.0 - 1.0, BASE_L - 8.0 - 1.0, mode=Mode.SUBTRACT)
-                extrude(amount=1.5)
             insert(ogroove.part, mode=Mode.SUBTRACT)
 
         # Wire clearance cutout for W_USB passing through lower indexing lip
         try:
             from src.assembly import route_spline, get_wiring_routes
             pts_u, r_u = get_wiring_routes()["W_USB"]
-            pts_local_l = [(x, y, z - (PUMP_H + PUMP_LID_THICK + 5.0 + 30.0)) for x, y, z in pts_u]
-            w_cut_l = route_spline(pts_local_l, r_u + 0.1)
+            z_lid_world = PUMP_H + PUMP_LID_THICK + 5.0 + 25.0 + READER_CASE_H / 2.0
+            pts_local_l = [(x, y, z - z_lid_world) for x, y, z in pts_u]
+            w_cut_l = route_spline(pts_local_l, r_u + 0.3)
             insert(w_cut_l, mode=Mode.SUBTRACT)
         except Exception:
             pass
