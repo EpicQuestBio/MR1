@@ -26,7 +26,7 @@ from src.cartridge import (
 )
 from src.spacers import PP_Shim, Printed_Spacer, Pogo_Pin_Array_Solid
 from src.torque_cap import Torque_Cap_Outer, Torque_Cap_Inner
-from src.connectors import Luer_Bulkhead_Panel_Mount
+from src.connectors import Luer_Bulkhead_Panel_Mount, Peristaltic_Pump_12V
 
 def route_spline(pts, radius, color_rgb=(0,0,0)):
     """Creates a swept tube/wire along a set of points."""
@@ -253,11 +253,19 @@ def Reader_Module_Assembly(use_inverted_stack: bool = True):
 
     return Compound(children=parts)
 
-def Pump_Module_Assembly():
+def Pump_Module_Assembly(include_pumps=True):
     parts = [
         Housing_Pump_Case(),
-        Housing_Pump_Lid().move(Location((0, 0, PUMP_H/2.0 + PUMP_LID_THICK/2.0)))
+        Housing_Pump_Lid().move(Location((0, 0, PUMP_H / 2.0 + PUMP_LID_THICK / 2.0))),
     ]
+    if include_pumps:
+        z_pump_base = -PUMP_H / 2.0 + WALL + 2.0
+        for side in [-1, 1]:
+            rot_z = 0 if side > 0 else 180
+            p = Peristaltic_Pump_12V().move(
+                Location((side * (BASE_W / 4.0), 20.0, z_pump_base), (0, 0, rot_z))
+            )
+            parts.append(p)
     return Compound(children=parts)
 
 if __name__ == "__main__":

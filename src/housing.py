@@ -8,116 +8,147 @@ from src.common import Weep_Duct_Holes, generate_helical_thread
 import math
 
 def Housing_Pump_Case(pump_type=PUMP_TYPE):
-    """Bottom Pump Module Base Case."""
+    """Bottom Pump Module Base Case - Single Manifold Solid."""
     with BuildPart(mode=Mode.PRIVATE) as p:
-        # Main Block (cuboid with Z edges rounded)
-        Box(BASE_W + 2*WALL, BASE_L + 2*WALL, PUMP_H)
+        # 1. Main Block (cuboid with Z edges rounded)
+        Box(BASE_W + 2 * WALL, BASE_L + 2 * WALL, PUMP_H)
         edges_to_fillet = p.edges().filter_by(Axis.Z)
         if edges_to_fillet:
             fillet(edges_to_fillet, radius=WALL)
 
-        # Internal Bucket
-        with Locations((0, 0, WALL)):
+        # 2. Internal Bucket
+        bucket_h = PUMP_H - WALL + 0.1
+        with Locations((0, 0, WALL / 2.0 + 0.05)):
             with BuildPart(mode=Mode.PRIVATE) as bucket:
-                Box(BASE_W - 2*WALL, BASE_L - 2*WALL, PUMP_H)
+                Box(BASE_W - 2 * WALL, BASE_L - 2 * WALL, bucket_h)
                 edges = bucket.edges().filter_by(Axis.Z)
                 if edges:
                     fillet(edges, radius=2.0)
             insert(bucket.part, mode=Mode.SUBTRACT)
 
-        # Fluid Ports with Bosses on Side Walls (Left and Right at Y = +/- 20)
+        # 3. Fluid Ports with Bosses on Side Walls (Left and Right at Y = +/- 20)
         boss_d = 20.0
         boss_len = WALL * 3.0  # 15.0 mm matching OpenSCAD cyl(h=wall*3, d=20, anchor=CENTER)
         port_d = 6.35
-        for x_side in [-(BASE_W/2.0 + WALL), (BASE_W/2.0 + WALL)]:
+        for x_side in [-(BASE_W / 2.0 + WALL), (BASE_W / 2.0 + WALL)]:
             rot = (0, -90, 0) if x_side < 0 else (0, 90, 0)
             for y_pos in [-20.0, 20.0]:
                 with Locations((x_side, y_pos, 0)):
-                    Cylinder(radius=boss_d/2.0, height=boss_len, rotation=rot, mode=Mode.ADD)
-                    Cylinder(radius=port_d/2.0, height=WALL*4.0, rotation=rot, mode=Mode.SUBTRACT)
+                    Cylinder(radius=boss_d / 2.0, height=boss_len, rotation=rot, mode=Mode.ADD)
+                    Cylinder(radius=port_d / 2.0, height=WALL * 4.0, rotation=rot, mode=Mode.SUBTRACT)
 
-        # Handle (D-shape logic)
-        h_center = 26.0
-        stick_out = 36.0
-        tube_d = 12.0
-        with Locations((0, -(BASE_L/2.0 + WALL), -PUMP_H/2.0 + stick_out/2.0)):
-            with BuildPart(mode=Mode.PRIVATE) as handle:
-                Box(stick_out, h_center*2.0 + tube_d, tube_d)
-                Box(stick_out - tube_d, h_center*2.0 - tube_d, tube_d + 1.0, mode=Mode.SUBTRACT)
-            insert(handle.part.move(Rotation(0, 90, 0)), mode=Mode.ADD)
+        # 4. Ergonomic, Smooth D-Handle on Front Wall
+        # Attaches solidly to front wall at Y = -(BASE_L / 2.0 + WALL) = -60 mm
+        handle_tube_d = 12.0
+        y_wall = -(BASE_L / 2.0 + WALL)
+        y_outer = y_wall - 32.0
+        z_span = 20.0
+        with BuildLine() as handle_path:
+            Line((0, y_wall + 2.0, z_span), (0, y_outer, z_span))
+            Line((0, y_outer, z_span), (0, y_outer, -z_span))
+            Line((0, y_outer, -z_span), (0, y_wall + 2.0, -z_span))
+            corners = [v for v in handle_path.vertices() if abs(v.Y - y_outer) < 0.01]
+            fillet(corners, radius=12.0)
 
-        # Back Wall Connectivity
-        with Locations((0, BASE_L/2.0 + WALL, 0)):
+        pl = Plane(origin=(0, y_wall + 2.0, z_span), x_dir=(1, 0, 0), z_dir=(0, -1, 0))
+        with BuildPart(mode=Mode.PRIVATE) as hp:
+            with BuildSketch(pl):
+                Circle(radius=handle_tube_d / 2.0)
+            sweep(path=handle_path.line)
+        insert(hp.part, mode=Mode.ADD)
+
+        # 5. Top Knife-Edge Seal Ridge (matching Lid O-ring groove)
+        with BuildPart(mode=Mode.PRIVATE) as seal:
+            with BuildSketch() as s_seal:
+                RectangleRounded(BASE_W - 8.0 + 0.6, BASE_L - 8.0 + 0.6, 3.3)
+                RectangleRounded(BASE_W - 8.0 - 0.6, BASE_L - 8.0 - 0.6, 2.7, mode=Mode.SUBTRACT)
+            extrude(s_seal.sketch, amount=0.6)
+        insert(seal.part.move(Location((0, 0, PUMP_H / 2.0))), mode=Mode.ADD)
+
+        # 6. Dual Peristaltic Pump Mounting Bosses & Screw Holes on Floor
+        if pump_type != "Blank":
+            z_floor = -PUMP_H / 2.0 + WALL
+            mount_d = PUMP_MOUNT_D if pump_type == "Diitao" else (PUMP_MOUNT_D if pump_type == "Custom" else 0.0)
+            for side in [-1, 1]:
+                px = side * (BASE_W / 4.0)
+                py = 20.0
+                # Central motor pocket / clearance
+                if mount_d > 0:
+                    with Locations((px, py, z_floor)):
+                        Cylinder(radius=mount_d / 2.0, height=WALL * 2, mode=Mode.SUBTRACT)
+                # 4x M3 mounting bosses (spaced 48mm in Y and X)
+                for dy in [-24.0, 24.0]:
+                    with Locations((px, py + dy, z_floor + 2.0)):
+                        Cylinder(radius=4.0, height=4.0, mode=Mode.ADD)
+                        Cylinder(radius=3.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
+                for dx in [-24.0, 24.0]:
+                    with Locations((px + dx, py, z_floor + 2.0)):
+                        Cylinder(radius=4.0, height=4.0, mode=Mode.ADD)
+                        Cylinder(radius=3.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
+
+        # 7. Back Wall Connectivity (USB-C panel mount cutouts)
+        with Locations((0, BASE_L / 2.0 + WALL, 0)):
             with Locations((-15, 0, 0), (15, 0, 0)):
-                Box(12, WALL*10, 6, mode=Mode.SUBTRACT)
+                Box(12, WALL * 4, 6, mode=Mode.SUBTRACT)
 
-        # Lid Mounts
+        # 8. Lid Mounts (Corner M3 Heat-Set Insert Holes)
         for x_sign in [-1, 1]:
             for y_sign in [-1, 1]:
-                with Locations((x_sign * BASE_W/2.0, y_sign * BASE_L/2.0, 0)):
-                    Cylinder(radius=3.2/2.0, height=PUMP_H*3.0, mode=Mode.SUBTRACT)
-
-        # Top Knife-Edge Seal Ridge
-        with Locations((0, 0, PUMP_H/2.0 + SEAL_RADIUS/2.0)):
-            with BuildPart(mode=Mode.PRIVATE) as seal:
-                with BuildSketch():
-                    Rectangle(BASE_W - 8.0 + SEAL_RADIUS*2, BASE_L - 8.0 + SEAL_RADIUS*2)
-                    Rectangle(BASE_W - 8.0 - SEAL_RADIUS*2, BASE_L - 8.0 - SEAL_RADIUS*2, mode=Mode.SUBTRACT)
-                extrude(amount=SEAL_RADIUS)
-            insert(seal.part, mode=Mode.ADD)
-
-        # Pump Mounting Plate on floor
-        with Locations((0, 0, -PUMP_H/2.0 + WALL + 2.5)):
-            with BuildPart(mode=Mode.PRIVATE) as mplate:
-                Box(BASE_W - 2*WALL - 1.0, BASE_L - 2*WALL - 1.0, 5.0)
-                # Dual pump cutouts
-                for side in [-1, 1]:
-                    with Locations((side * (BASE_W/4.0), 20.0, 0)):
-                        Cylinder(radius=PUMP_MOUNT_D/2.0, height=6.0, mode=Mode.SUBTRACT)
-            insert(mplate.part, mode=Mode.ADD)
+                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, PUMP_H / 2.0 - 4.0)):
+                    Cylinder(radius=4.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
 
     return p.part
 
 def Housing_Pump_Lid():
-    """Lid for the pump case."""
+    """Lid for the pump case - Single Manifold Solid."""
     lid_thick = PUMP_LID_THICK
     local_seal_lip_h = 5.0
     with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(BASE_W + 2*WALL, BASE_L + 2*WALL, lid_thick)
+        Box(BASE_W + 2 * WALL, BASE_L + 2 * WALL, lid_thick)
         edges = p.edges().filter_by(Axis.Z)
         if edges:
             fillet(edges, radius=WALL)
 
         # Dimples for sensor enclosures (top surface)
-        with Locations((0, 0, lid_thick/2.0)):
+        with Locations((0, 0, lid_thick / 2.0)):
             for x_sign in [-1, 1]:
                 for y_sign in [-1, 1]:
-                    with Locations((x_sign * (BASE_W/2.0 - FEET_INSET), y_sign * (BASE_L/2.0 - FEET_INSET), 0)):
-                        Sphere(radius=13.5/2.0, mode=Mode.SUBTRACT)
+                    with Locations((x_sign * (BASE_W / 2.0 - FEET_INSET), y_sign * (BASE_L / 2.0 - FEET_INSET), 0)):
+                        Sphere(radius=13.5 / 2.0, mode=Mode.SUBTRACT)
 
         # Mounting holes with counterbores
         for x_sign in [-1, 1]:
             for y_sign in [-1, 1]:
-                with Locations((x_sign * BASE_W/2.0, y_sign * BASE_L/2.0, 0)):
-                    Cylinder(radius=3.5/2.0, height=lid_thick*3.0, mode=Mode.SUBTRACT)
-                with Locations((x_sign * BASE_W/2.0, y_sign * BASE_L/2.0, lid_thick/2.0 - 2.0)):
-                    Cylinder(radius=6.0/2.0, height=4.1, mode=Mode.SUBTRACT)
+                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, 0)):
+                    Cylinder(radius=3.5 / 2.0, height=lid_thick * 3.0, mode=Mode.SUBTRACT)
+                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, lid_thick / 2.0 - 2.0)):
+                    Cylinder(radius=6.0 / 2.0, height=4.1, mode=Mode.SUBTRACT)
 
-        # Bottom Indexing Lip
+        # Bottom Indexing Lip with rounded corners matching internal bucket
+        lip_w = BASE_W - 2 * WALL - 1.0  # 99.0 mm (0.5 mm clearance around 100 mm bucket)
+        lip_l = BASE_L - 2 * WALL - 1.0
         with BuildPart(mode=Mode.PRIVATE) as lip:
-            Box(BASE_W - 2*WALL - 0.4, BASE_L - 2*WALL - 0.4, local_seal_lip_h)
-            Box(BASE_W - 2*WALL - 0.4 - 3.0, BASE_L - 2*WALL - 0.4 - 3.0, local_seal_lip_h + 0.1, mode=Mode.SUBTRACT)
-        with Locations((0, 0, -lid_thick/2.0 - local_seal_lip_h/2.0 + 0.05)):
-            insert(lip.part, mode=Mode.ADD)
+            Box(lip_w, lip_l, local_seal_lip_h + 0.2)
+            lip_edges = lip.edges().filter_by(Axis.Z)
+            if lip_edges:
+                fillet(lip_edges, radius=2.0)
+            with BuildPart(mode=Mode.PRIVATE) as lip_cut:
+                Box(lip_w - 5.0, lip_l - 5.0, local_seal_lip_h + 1.0)
+                cut_edges = lip_cut.edges().filter_by(Axis.Z)
+                if cut_edges:
+                    fillet(cut_edges, radius=1.0)
+            insert(lip_cut.part, mode=Mode.SUBTRACT)
 
-        # Bottom O-Ring Groove
+        z_lip_center = -lid_thick / 2.0 - local_seal_lip_h / 2.0 + 0.1
+        insert(lip.part.move(Location((0, 0, z_lip_center))), mode=Mode.ADD)
+
+        # Bottom O-Ring Groove (width 2.2mm, depth 1.2mm)
         with BuildPart(mode=Mode.PRIVATE) as groove:
-            with BuildSketch():
-                Rectangle(BASE_W - 8.0 + 1.0, BASE_L - 8.0 + 1.0)
-                Rectangle(BASE_W - 8.0 - 1.0, BASE_L - 8.0 - 1.0, mode=Mode.SUBTRACT)
-            extrude(amount=1.5)
-        with Locations((0, 0, -lid_thick/2.0)):
-            insert(groove.part, mode=Mode.SUBTRACT)
+            with BuildSketch() as s_groove:
+                RectangleRounded(BASE_W - 8.0 + 1.1, BASE_L - 8.0 + 1.1, 3.55)
+                RectangleRounded(BASE_W - 8.0 - 1.1, BASE_L - 8.0 - 1.1, 2.45, mode=Mode.SUBTRACT)
+            extrude(s_groove.sketch, amount=1.2)
+        insert(groove.part.move(Location((0, 0, -lid_thick / 2.0))), mode=Mode.SUBTRACT)
 
     return p.part
 

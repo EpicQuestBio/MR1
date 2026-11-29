@@ -67,3 +67,30 @@ def JST_XH_2_Pin_Plug():
         with Locations((1.27, 0, 4.0)):
             Cylinder(radius=WIRE_OD/2.0, height=5.0, mode=Mode.ADD)
     return p.part
+
+def Peristaltic_Pump_12V(pump_type=PUMP_TYPE):
+    """12V Peristaltic Dosing Pump (Diitao / Kamoer style).
+    - Motor Body: 27.6 mm dia, 38 mm height
+    - Pump Head: 31.7 mm dia, 20 mm height (total height 58 mm)
+    - Mounting Flange: 48 mm hole-to-hole spacing with 2x M3 mounting ears
+    - Tubing Ports: 2x 5 mm OD barbed stubs exiting towards fluid ports
+    """
+    with BuildPart(mode=Mode.PRIVATE) as p:
+        # Motor Body (cylinder sitting in base mount)
+        with Locations((0, 0, 19.0)):
+            Cylinder(radius=PUMP_MOTOR_D / 2.0, height=38.0)
+        # Pump Head
+        with Locations((0, 0, 38.0 + 10.0)):
+            Cylinder(radius=PUMP_HEAD_D / 2.0, height=20.0, mode=Mode.ADD)
+        # Mounting Flange (between motor and pump head at Z = 38.0)
+        with Locations((0, 0, 38.0)):
+            Box(PUMP_HEAD_D, 54.0, 3.0, mode=Mode.ADD)
+            for dy in [-24.0, 24.0]:
+                with Locations((0, dy, 0)):
+                    Cylinder(radius=3.5 / 2.0, height=6.0, mode=Mode.SUBTRACT)
+        # Fluid Tubing Stubs exiting towards side walls (+X)
+        with Locations((10.0, 8.0, 48.0)):
+            Cylinder(radius=2.5, height=12.0, rotation=(0, 90, 0), mode=Mode.ADD)
+        with Locations((10.0, -8.0, 48.0)):
+            Cylinder(radius=2.5, height=12.0, rotation=(0, 90, 0), mode=Mode.ADD)
+    return p.part
