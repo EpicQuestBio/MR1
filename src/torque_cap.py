@@ -43,13 +43,14 @@ def Torque_Cap_Inner():
         with Locations((0, 0, cap_h / 2.0)):
             Cylinder(radius=thread_r, height=cap_h + 2.0, mode=Mode.SUBTRACT)
 
-        # 5. Helical Internal Thread Ridge (swept inward)
+        # 5. Helical Internal Thread Ridge (swept inward with solid wall overlap)
         thread = generate_helical_thread(
             pitch=pitch,
             depth=depth,
             length=cap_h,
             core_radius=thread_r,
-            is_internal=True
+            is_internal=True,
+            overlap=1.2
         )
         insert(thread, mode=Mode.ADD)
 

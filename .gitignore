@@ -18,6 +18,13 @@ fp-info-cache
 *-backups
 _autosave-*
 .hardware_backups/
+.route_backups/
+*/.route_backups/
+fabrication/
+*/fabrication/
+*_drc_pre.json
+*_drc.json
+Pump-drc.rpt
 \#*#
 .#*
 *.bak
