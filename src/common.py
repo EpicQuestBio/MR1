@@ -73,15 +73,31 @@ def generate_helical_thread(
 
         # Conical trimming body for smooth lead-in and lead-out tapers within [0, length]
         with BuildPart(mode=Mode.PRIVATE) as cutter:
-            r_inner = core_radius - depth - 0.1 if is_internal else core_radius - overlap - 0.1
-            r_outer = core_radius + overlap + 1.0 if is_internal else core_radius + depth + 1.0
-
-            with Locations((0, 0, 0)):
-                Cone(bottom_radius=r_inner, top_radius=r_outer, height=taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            with Locations((0, 0, taper_length)):
-                Cylinder(radius=r_outer, height=length - 2.0 * taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
-            with Locations((0, 0, length - taper_length)):
-                Cone(bottom_radius=r_outer, top_radius=r_inner, height=taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            if is_internal:
+                # For internal threads, the root at core_radius + overlap must remain attached
+                # to the outer wall across the full height. The crest (inner bore) tapers from
+                # core_radius (flush with bore) down to the crest depth, and tapers back at the top.
+                r_outer = core_radius + overlap + 1.0
+                r_crest = core_radius - depth - 0.1
+                with Locations((0, 0, 0)):
+                    Cylinder(radius=r_outer, height=length, align=(Align.CENTER, Align.CENTER, Align.MIN))
+                with Locations((0, 0, 0)):
+                    Cone(bottom_radius=core_radius, top_radius=r_crest, height=taper_length, mode=Mode.SUBTRACT, align=(Align.CENTER, Align.CENTER, Align.MIN))
+                with Locations((0, 0, taper_length)):
+                    Cylinder(radius=r_crest, height=length - 2.0 * taper_length, mode=Mode.SUBTRACT, align=(Align.CENTER, Align.CENTER, Align.MIN))
+                with Locations((0, 0, length - taper_length)):
+                    Cone(bottom_radius=r_crest, top_radius=core_radius, height=taper_length, mode=Mode.SUBTRACT, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            else:
+                # For external threads on a shaft, the root at core_radius - overlap is solid core,
+                # and the outer crest tapers outwards from core_radius to full thread OD.
+                r_inner = core_radius - overlap - 0.1
+                r_outer = core_radius + depth + 1.0
+                with Locations((0, 0, 0)):
+                    Cone(bottom_radius=r_inner, top_radius=r_outer, height=taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
+                with Locations((0, 0, taper_length)):
+                    Cylinder(radius=r_outer, height=length - 2.0 * taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
+                with Locations((0, 0, length - taper_length)):
+                    Cone(bottom_radius=r_outer, top_radius=r_inner, height=taper_length, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         trimmed_ridge = thread_ridge.intersect(cutter.part)
         res = trimmed_ridge[0] if isinstance(trimmed_ridge, ShapeList) else trimmed_ridge
