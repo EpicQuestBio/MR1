@@ -1,8 +1,8 @@
 metadata:
-  title: MR1 Reader - Electrical Wiring Harness
-  description: Internal DC power, digital USB-C, peristaltic motor, and shielded analog pogo-pin interconnect
-  author: OpenAuto-CFD / MR1 Team
-  version: 1.0.0
+  title: MR1 Nanopore Reader - Electrical Wiring & Interconnect Harness
+  description: Complete inter-board power, digital USB-C/SBU, 14-pin FPC analog headstage, dual NEMA 11 stepper pumps, and 12-pin coaxial pogo pin interconnect
+  author: Molecular Reality Corp / MR1 Team
+  version: 2.0.0
 
 options:
   fontname: Arial
@@ -12,107 +12,179 @@ options:
   color_mode: SHORT
 
 connectors:
-  J_USBC:
-    type: USB-C Receptacle (24-Pin)
+  # ---------------------------------------------------------------------------
+  # Host Workstation / Power Source
+  # ---------------------------------------------------------------------------
+  HOST_PC:
+    type: Host Computer / USB-PD Source
     subtype: female
-    manufacturer: Molex
-    mpn: 105450-0101
-    notes: Enclosure rear panel power and data input
+    notes: External USB-PD Host PC or Power Adapter
     pinlabels: [GND, VBUS, CC1, DP, DN, SBU1, CC2, SBU2]
 
-  J_MR1_PWR:
-    type: JST-GH (1.25mm Pitch)
+  # ---------------------------------------------------------------------------
+  # Pump & Power Board Connectors
+  # ---------------------------------------------------------------------------
+  J_HOST_USBC:
+    type: USB-C Receptacle (16-Pin / USB 2.0)
     subtype: female
+    manufacturer: GCT
+    mpn: USB4085-GF-A
+    notes: Pump Controller rear panel USB-PD & Host Data Input (J7)
+    pinlabels: [GND, VBUS, CC1, DP, DN, SBU1, CC2, SBU2]
+
+  J_PUMP_MR1_OUT:
+    type: USB-C Receptacle (16-Pin / USB 2.0)
+    subtype: female
+    manufacturer: GCT
+    mpn: USB4085-GF-A
+    notes: Pump Controller inter-board output to MR1 Reader (J6)
+    pinlabels: [GND, +5V_MR1, CC1, DP, DN, SBU1, CC2, SBU2]
+
+  J_PUMP_MOTOR_CIS:
+    type: JST-XH Header (4-Pin / 2.50mm Pitch)
+    subtype: male
     manufacturer: JST
-    mpn: GHR-04V-S
-    notes: MR1 Motherboard Power Input
-    pinlabels: [GND, VBUS, CC_SENSE, 3V3_DIGITAL]
+    mpn: B4B-XH-A(LF)(SN)
+    notes: Pump Board Cis Stepper Driver Output (J401 / MOD401 TMC2209)
+    pinlabels: [COIL_1B, COIL_1A, COIL_2A, COIL_2B]
 
-  J_MR1_MOTOR:
-    type: Molex PicoBlade (1.25mm Pitch)
-    subtype: female
-    manufacturer: Molex
-    mpn: 51021-0200
-    notes: MR1 Motherboard H-Bridge Motor Driver Output
-    pinlabels: [MOT_A, MOT_B]
-
-  M_PUMP:
-    type: DC Geared Coreless Motor
+  J_PUMP_MOTOR_TRANS:
+    type: JST-XH Header (4-Pin / 2.50mm Pitch)
     subtype: male
-    manufacturer: Pololu
-    mpn: 2364
-    notes: Peristaltic Pump Drive Motor (3V-6V DC, 600mA stall)
-    pinlabels: [M_PLUS, M_MINUS]
+    manufacturer: JST
+    mpn: B4B-XH-A(LF)(SN)
+    notes: Pump Board Trans Stepper Driver Output (J402 / MOD402 TMC2209)
+    pinlabels: [COIL_1B, COIL_1A, COIL_2A, COIL_2B]
 
-  J_POGO_ARRAY:
-    type: Spring Loaded Pogo Pin Block (4-Pin)
+  # ---------------------------------------------------------------------------
+  # Motors
+  # ---------------------------------------------------------------------------
+  M_STEPPER_CIS:
+    type: NEMA 11 Bipolar Stepper Motor
     subtype: male
-    manufacturer: Mill-Max
-    mpn: 824-22-004-00-001000
-    notes: Reader Lid to Amplifier PCB interface (Gold-plated, 0.8N contact force)
-    pinlabels: [VCC_3V3_A, AGND, TIA_VOUT, V_BIAS_REF]
+    manufacturer: Stepperonline / Nanotec
+    mpn: 11HS12-0604S
+    notes: Cis Chamber 6-Roller Micro-Peristaltic Drive Motor
+    pinlabels: [COIL_1B, COIL_1A, COIL_2A, COIL_2B]
 
-  TP_AMP_PCB:
-    type: Gold Target Test Pads (1.5mm Dia)
+  M_STEPPER_TRANS:
+    type: NEMA 11 Bipolar Stepper Motor
+    subtype: male
+    manufacturer: Stepperonline / Nanotec
+    mpn: 11HS12-0604S
+    notes: Trans Chamber 6-Roller Micro-Peristaltic Drive Motor
+    pinlabels: [COIL_1B, COIL_1A, COIL_2A, COIL_2B]
+
+  # ---------------------------------------------------------------------------
+  # MR1 Reader Board Connectors
+  # ---------------------------------------------------------------------------
+  J_MR1_USBC:
+    type: USB-C Receptacle (16-Pin / USB 2.0)
     subtype: female
-    notes: Amplifier PCB Analog Front-End Interface (LMP7721)
-    pinlabels: [PAD_3V3, PAD_AGND, PAD_SIG_OUT, PAD_BIAS_REF]
+    manufacturer: HRO
+    mpn: TYPE-C-31-M-12
+    notes: MR1 Reader Motherboard Power and Data Input (J3)
+    pinlabels: [GND, +5V_CLEAN, CC1, DP, DN, SBU1, CC2, SBU2]
+
+  J_MR1_FPC_14PIN:
+    type: FPC Connector (14-Pin / 0.5mm Pitch Horizontal)
+    subtype: female
+    manufacturer: Amphenol
+    mpn: F32R-1A7x1-11014
+    notes: MR1 Motherboard Cartridge Interface Header (J7)
+    pinlabels: [+3V3, GND, ADC_CLK, ADC_SDO, ROUTE_SEL, ADC_EN, ADC_SDI, GND, GNDA, VDDA, GNDA, VSSA, GNDA, PORE_BIAS]
+
+  # ---------------------------------------------------------------------------
+  # Cartridge Amplifier Board Connectors
+  # ---------------------------------------------------------------------------
+  J_AMP_FPC_14PIN:
+    type: FPC Connector (14-Pin / 0.5mm Pitch Horizontal)
+    subtype: female
+    manufacturer: XUNPU
+    mpn: FPC-05F-14PH15
+    notes: Cartridge Amplifier Board Headstage Interface (J7)
+    pinlabels: [+3V3, GND, ADC_CLK, ADC_SDO, ROUTE_SEL, ADC_EN, ADC_SDI, GND, GNDA, VDDA, GNDA, VSSA, GNDA, PORE_AMP]
 
   J_AMP_POGO_12PIN:
     type: Coaxial Pogo Pin Array (12 discrete SMT pins on F.Cu)
     subtype: male
-    manufacturer: LCSC
+    manufacturer: LCSC / Mill-Max
     mpn: C5221285 / YTC1P-6030-01
-    notes: Inverted Amplifier PCB to PTFE Interposer (7.5mm working height, 0.8N/pin)
-    pinlabels: [P1_GNDA, P2_WS_CIS_WIDE, P3_GUARD_WIDE, P4_GUARD, P5_WS_CIS, P6_GUARD, P7_CE_GNDA, P8_RE_TRANS, P9_PORE_AMP, P10_GNDA, P11_WEEP_SENSE, P12_GNDA]
+    notes: Cartridge Amplifier Board bottom pogo pins P1..P12 (7.5mm working height, 0.8N/pin)
+    pinlabels: [P1_GNDA, P2_WS_WIDE, P3_GRD_WIDE, P4_GUARD_A, P5_WS_CIS, P6_GUARD_B, P7_CE_GNDA, P8_RE_TRANS, P9_PORE_AMP, P10_GNDA, P11_WEEP_SENSE, P12_GNDA]
 
+  # ---------------------------------------------------------------------------
+  # PTFE Flowcell Interposer Target Pads
+  # ---------------------------------------------------------------------------
   J_INTERPOSER_PADS:
     type: ENIG Target Landing Array (12 Coax Sites with Driven Guard Rings)
     subtype: female
     notes: PTFE Interposer top landing pads (Pad 1 = signal pad, Pad 2 = outer guard/ground ring)
-    pinlabels: [PAD1_GNDA, PAD2_WS_WIDE, PAD3_GRD_WIDE, PAD4_GRD_A, PAD5_WS_CIS, PAD6_GRD_B, PAD7_CE_GNDA, PAD8_RE_TRANS, PAD9_PORE_AMP, PAD10_GNDA, PAD11_WEEP, PAD12_GNDA]
+    pinlabels: [PAD1_GNDA, PAD2_WS_WIDE, PAD3_GRD_WIDE, PAD4_GRD_A, PAD5_WS_CIS, PAD6_GRD_B, PAD7_CE_GNDA, PAD8_RE_TRANS, PAD9_WE_POS, PAD10_GNDA, PAD11_WEEP, PAD12_GNDA]
 
 cables:
-  W_USB:
+  W_USB_EXT:
+    gauge: 24 AWG
+    length: 1.0 m
+    shield: true
+    colors: [BK, RD, BU, GN, WH, YE, OG, GY]
+    notes: External shielded USB-C cable from Host PC to Pump Controller J7
+
+  W_USB_INTER:
     gauge: 28 AWG
     length: 0.08 m
     shield: true
     colors: [BK, RD, BU, GN, WH, YE, OG, GY]
-    notes: High-speed USB-C internal routing harness
+    notes: Short inter-board USB-C jumper cable (Pump J6 to MR1 J3)
 
-  W_MOTOR:
-    gauge: 24 AWG
-    length: 0.12 m
-    colors: [RD, BK]
-    notes: Twisted pair motor drive power (shielded against EMI)
+  W_MOTOR_CIS:
+    gauge: 26 AWG
+    length: 0.08 m
+    colors: [BK, GN, RD, BU]
+    notes: 4-conductor twisted ribbon motor cable for Cis stepper (J401 to M1)
 
-  W_POGO_ANALOG:
-    gauge: 30 AWG
-    length: 0.09 m
+  W_MOTOR_TRANS:
+    gauge: 26 AWG
+    length: 0.08 m
+    colors: [BK, GN, RD, BU]
+    notes: 4-conductor twisted ribbon motor cable for Trans stepper (J402 to M2)
+
+  W_FPC_AMP:
+    type: FPC Flat Flexible Cable (14-Conductor / 0.5mm Pitch)
+    gauge: 32 AWG
+    length: 0.06 m
     shield: true
-    colors: [RD, BK, GN, WH]
-    notes: Ultra-low-noise analog signal harness from Lid Pogo array to MR1 ADC
+    colors: [RD, BK, WH, BU, YE, GN, OG, BK, GY, VT, GY, BN, GY, PK]
+    notes: 14-pin shielded flex cable from MR1 Motherboard J7 to Cartridge Amplifier J7
 
   W_COAX_POGO:
     gauge: 30 AWG
-    length: 0.008 m
+    length: 0.0075 m
     shield: true
     colors: [BK, BU, GN, YE, RD, YE, BK, WH, OG, BK, VT, BK]
-    notes: 7.5mm vertical coax pogo pin bridge across PP/printed spacer cavity
+    notes: 7.5mm vertical coaxial pogo pin contact array across spacer cavity
 
 connections:
   -
-    - J_USBC: [1, 2, 3, 4]
-    - W_USB: [1, 2, 3, 4]
-    - J_MR1_PWR: [1, 2, 3, 4]
+    - HOST_PC: [1, 2, 3, 4, 5, 6, 7, 8]
+    - W_USB_EXT: [1, 2, 3, 4, 5, 6, 7, 8]
+    - J_HOST_USBC: [1, 2, 3, 4, 5, 6, 7, 8]
   -
-    - J_MR1_MOTOR: [1, 2]
-    - W_MOTOR: [1, 2]
-    - M_PUMP: [1, 2]
+    - J_PUMP_MR1_OUT: [1, 2, 3, 4, 5, 6, 7, 8]
+    - W_USB_INTER: [1, 2, 3, 4, 5, 6, 7, 8]
+    - J_MR1_USBC: [1, 2, 3, 4, 5, 6, 7, 8]
   -
-    - J_POGO_ARRAY: [1, 2, 3, 4]
-    - W_POGO_ANALOG: [1, 2, 3, 4]
-    - TP_AMP_PCB: [1, 2, 3, 4]
+    - J_PUMP_MOTOR_CIS: [1, 2, 3, 4]
+    - W_MOTOR_CIS: [1, 2, 3, 4]
+    - M_STEPPER_CIS: [1, 2, 3, 4]
+  -
+    - J_PUMP_MOTOR_TRANS: [1, 2, 3, 4]
+    - W_MOTOR_TRANS: [1, 2, 3, 4]
+    - M_STEPPER_TRANS: [1, 2, 3, 4]
+  -
+    - J_MR1_FPC_14PIN: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    - W_FPC_AMP: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    - J_AMP_FPC_14PIN: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
   -
     - J_AMP_POGO_12PIN: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     - W_COAX_POGO: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
