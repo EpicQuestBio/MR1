@@ -1307,7 +1307,7 @@
 					)
 				)
 			)
-			(property "LCSC_1" "C2682333"
+			(property "LCSC" "C2673296"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -4565,7 +4565,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2682333"
+		(property "LCSC" "C2673296"
 			(at 266.7 17.78 0)
 			(hide yes)
 			(show_name no)
@@ -7229,7 +7229,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C2682333"
+		(property "LCSC" "C2673296"
 			(at 378.46 6.35 0)
 			(hide yes)
 			(show_name no)

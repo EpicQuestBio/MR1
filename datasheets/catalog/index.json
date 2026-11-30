@@ -1401,9 +1401,13 @@
     "status": "OK",
     "stock": 8525
   },
-  "C2682333": {
-    "lcsc": "C2682333",
-    "status": "NOT_IN_LCSC"
+  "C2673296": {
+    "brand": "Analog Devices / Maxim Integrated",
+    "lcsc": "C2673296",
+    "mpn": "MAX4564EUA+T",
+    "package": "uMAX-8",
+    "pdf_file": "datasheets/amplifier/MAX4564.pdf",
+    "status": "OK"
   },
   "C26833": {
     "brand": "TI",

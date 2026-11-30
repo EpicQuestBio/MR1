@@ -77,13 +77,9 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
                 if mount_d > 0:
                     with Locations((px, py, z_floor)):
                         Cylinder(radius=mount_d / 2.0, height=WALL * 2, mode=Mode.SUBTRACT)
-                # 4x M3 mounting bosses (spaced 48mm in Y and X)
+                # 2x M3 mounting bosses along Y (spaced 48mm matching peristaltic pump flange)
                 for dy in [-24.0, 24.0]:
                     with Locations((px, py + dy, z_floor + 2.0)):
-                        Cylinder(radius=4.0, height=4.0, mode=Mode.ADD)
-                        Cylinder(radius=3.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
-                for dx in [-24.0, 24.0]:
-                    with Locations((px + dx, py, z_floor + 2.0)):
                         Cylinder(radius=4.0, height=4.0, mode=Mode.ADD)
                         Cylinder(radius=3.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
 
