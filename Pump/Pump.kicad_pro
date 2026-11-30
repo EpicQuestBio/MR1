@@ -559,53 +559,7 @@
       "version": 5
     },
     "net_colors": {},
-    "netclass_assignments": {
-      "/MCU_STM32/+3V3": [
-        "Power"
-      ],
-      "/MCU_STM32/USB_MCU_D+": [
-        "USB_Diff"
-      ],
-      "/MCU_STM32/USB_MCU_D-": [
-        "USB_Diff"
-      ],
-      "/Motor_Drivers/VMOTOR": [
-        "Power"
-      ],
-      "/Power_PD/+5V_BUCK": [
-        "Power"
-      ],
-      "/Power_PD/+VBUS_PD": [
-        "Power"
-      ],
-      "/USB_Interconnect/+5V_MR1_CLEAN": [
-        "Power"
-      ],
-      "/USB_Interconnect/HOST_D+": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/HOST_D-": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/HOST_MUX_D+": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/HOST_MUX_D-": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/MR1_D+": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/MR1_D-": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/MR1_MUX_D+": [
-        "USB_Diff"
-      ],
-      "/USB_Interconnect/MR1_MUX_D-": [
-        "USB_Diff"
-      ]
-    },
+    "netclass_assignments": {},
     "netclass_patterns": []
   },
   "pcbnew": {

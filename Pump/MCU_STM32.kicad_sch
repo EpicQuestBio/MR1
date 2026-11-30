@@ -2817,16 +2817,6 @@
 		(at 171.45 76.2)
 		(uuid "860d180a-43d6-4f60-bedb-8c043d0d86b8")
 	)
-	(wire
-		(pts
-			(xy 207.01 50.8) (xy 219.71 50.8)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "99f28ff4-bc80-459b-94b0-85d27135b12f")
-	)
 	(no_connect
 		(at 171.45 78.74)
 		(uuid "9e0bc991-1677-4ba4-b9b3-7155ba7dc5c5")
@@ -3352,6 +3342,16 @@
 			(type default)
 		)
 		(uuid "98ae799b-165d-47ab-a961-77521aab1f87")
+	)
+	(wire
+		(pts
+			(xy 207.01 50.8) (xy 219.71 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "99f28ff4-bc80-459b-94b0-85d27135b12f")
 	)
 	(wire
 		(pts
@@ -4253,6 +4253,17 @@
 		)
 		(uuid "923bf137-373f-424a-aeca-10df668d55b8")
 	)
+	(hierarchical_label "PUMP_UART"
+		(shape bidirectional)
+		(at 219.71 50.8 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "a2020000-0000-4000-8000-000000000001")
+	)
 	(hierarchical_label "+3V3"
 		(shape input)
 		(at 55.88 152.4 180)
@@ -4286,28 +4297,6 @@
 		)
 		(uuid "c3c3aa41-1add-4a07-bdb4-49508017f3e9")
 	)
-	(hierarchical_label "PUMP2_STEP"
-		(shape output)
-		(at 219.71 48.26 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "d475d081-a0fe-44bf-8bf1-c6a2181ec974")
-	)
-	(hierarchical_label "PUMP_UART"
-		(shape bidirectional)
-		(at 219.71 50.8 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "a2020000-0000-4000-8000-000000000001")
-	)
 	(hierarchical_label "SBU_I2C_SCL"
 		(shape bidirectional)
 		(at 219.71 66.04 0)
@@ -4329,6 +4318,17 @@
 			(justify right)
 		)
 		(uuid "c9b362b1-2390-40ab-9266-2712b30a30f7")
+	)
+	(hierarchical_label "PUMP2_STEP"
+		(shape output)
+		(at 219.71 48.26 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d475d081-a0fe-44bf-8bf1-c6a2181ec974")
 	)
 	(hierarchical_label "USB_MCU_D-"
 		(shape bidirectional)
