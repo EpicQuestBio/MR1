@@ -1,3 +1,5 @@
+> **Navigation:** [MR1 Root](../README.md) / MR1_firmware
+
 # ESP32-S3 Nanopore Firmware Stack
 
 This directory contains the production C++ firmware for the **MR1 Nanopore Reader (MR1 Main Board)** running on an **ESP32-S3** microcontroller.
@@ -127,3 +129,27 @@ Run tests with:
 ```bash
 python tests/test_firmware_protocol.py
 ```
+
+## Subdirectories & Navigation
+
+- **Parent Directory:** [.. (Root)](../README.md)
+- **Child Subdirectories:**
+  - [include/](include/README.md)
+  - [src/](src/README.md)
+
+## Related Subsystems & Cross-References
+
+- [MR1 Root](../README.md)
+- [MR1 Hardware](../MR1/README.md)
+- [Pump Firmware](../Pump_firmware/README.md)
+- [DAQ Streaming Spec](../docs/DAQ_STREAMING_SPEC.md)
+- [DAQ Client](../scripts/README.md)
+
+## Directory File Manifest
+
+| File | Type | Description |
+| :--- | :--- | :--- |
+| [platformio.ini](platformio.ini) | Data / Config File | PlatformIO build environment configuration and board definitions. |
+
+---
+*Automated documentation check: This directory and its contents are verified by `tests/test_docs_and_references.py`.*

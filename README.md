@@ -4,7 +4,7 @@
 [![build123d](https://img.shields.io/badge/CAD-build123d-orange.svg)](https://github.com/gumyr/build123d)
 [![KiCad 10.0](https://img.shields.io/badge/EDA-KiCad%2010.0-blueviolet.svg)](https://kicad.org/)
 [![PlatformIO](https://img.shields.io/badge/Firmware-PlatformIO%20ESP32--S3-yellowgreen.svg)](https://platformio.org/)
-[![Tests](https://img.shields.io/badge/Tests-177%20Passing%20(0%20Collisions)-brightgreen.svg)](#testing--verification)
+[![Tests](https://img.shields.io/badge/Tests-213%20Passing%20(0%20Collisions)-brightgreen.svg)](#testing--verification)
 
 The **MR1 Nanopore Reader** is an open-source, ultra-low-noise solid-state and biological nanopore sequencer flow cell, low-current transimpedance amplifier, and automated fluidic control system. It integrates high-precision parametric CAD models (`build123d`), ultra-low-leakage analog front-end electronics (KiCad), an automated dual-pump fluidic handler, and an ESP32-S3 high-speed continuous streaming firmware stack.
 
@@ -442,30 +442,57 @@ python scripts/daq_client.py --port COM3 --sbu-detect --pump 60
 
 ## Documentation Index
 
-### Open Source Governance & Policies
-- [CONTRIBUTING.md](CONTRIBUTING.md): Engineering guidelines, code style, and pull request workflow.
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): Contributor Covenant v2.1 standards and pledge.
-- [SECURITY.md](SECURITY.md): Security vulnerability reporting policy and electrical safety bounds.
-- [CITATION.cff](CITATION.cff): Academic citation metadata for research and publications.
-- [LICENSE](LICENSE): CC0 1.0 Universal (CC0-1.0) Public Domain Dedication.
 
-### Hardware & Manufacturing Specifications
-- [BOM.md](BOM.md): Complete mechanical, fluidic, PCB, and active electronic bill of materials with sourcing links.
-- [EXPORTS.md](EXPORTS.md): Complete export deliverables catalog, fab ordering specifications, and drift tracking.
-- [CASTING.md](CASTING.md): Engineering guide for casting ultra-low-noise PDMS gaskets.
-- [PROJECT.md](PROJECT.md): Project architecture, interface contracts, and milestone tracking.
-- [TODO.md](TODO.md): Development roadmap and completed porting phases.
+### Subsystem Directory Map & Documentation
+Every directory in the MR1 repository includes an interconnected `README.md` and complete file manifest, continuously validated by `tests/test_docs_and_references.py`:
 
-### Firmware & Protocols
-- [MR1 Reader Firmware](MR1_firmware/README.md): ESP32-S3 dual-core firmware architecture, SPI DMA ADC, and web oscilloscope.
-- [Pump Hub Firmware](Pump_firmware/README.md): STM32G431 peristaltic motor control, STUSB4500 USB-PD, and pressure monitoring.
-- [DAQ Streaming Protocol](docs/DAQ_STREAMING_SPEC.md): Binary stream framing, CRC-16 checksums, and 100 kHz sample encoding.
-- [MR1 Data Exchange Spec](docs/MR1_DATA_EXCHANGE_SPEC.md): Inter-board SBU I2C and UART communications.
-- [Interposer 4-Electrode Spec](docs/INTERPOSER_FOUR_ELECTRODE_SPEC.md): Gamry 4-electrode topology and driven guard architectures.
-- [Weep Moat Interlock Spec](docs/ECO_WEEP_SENSE_BUFFER_INTERLOCK.md): Leak detection sensor and hardware power cutoff circuitry.
+| Subsystem Directory | Domain | Description |
+| :--- | :--- | :--- |
+| [`src/`](src/README.md) | Parametric CAD (build123d) | Canonical 3D solid models, cartridge stack, housings, M75 torque cap, casting molds |
+| [`Amplifier/`](Amplifier/README.md) | KiCad EDA (2-Layer) | Dual-route transimpedance amplifier (LMP7721 10 GΩ / OPA192 100 kΩ), AD40xx ADC |
+| [`Interposer/`](Interposer/README.md) | KiCad EDA (2-Layer) | 4-electrode PTFE flow cell interface, active concentric guard rings, fluid ports H1–H4 |
+| [`MR1/`](MR1/README.md) | KiCad EDA (4-Layer) | Main reader controller board, ESP32-S3 host, dual MCP4822 pore bias DACs, USB-C |
+| [`Pump/`](Pump/README.md) | KiCad EDA (4-Layer) | Pump controller and USB-PD hub, STM32G431, dual DRV8837C drivers, pressure sensors |
+| [`MR1_firmware/`](MR1_firmware/README.md) | ESP32-S3 Firmware | 100 kHz SPI DMA ADC continuous streaming, FreeRTOS dual-core tasks, web oscilloscope |
+| [`Pump_firmware/`](Pump_firmware/README.md) | STM32 Firmware | Motor velocity/direction PWM control, pressure monitoring, autonomous USB-PD negotiation |
+| [`wiring/`](wiring/README.md) | WireViz Specifications | Declarative harness specifications (`reader_wiring.yaml`) and fluidic tubing (`reader_tubing.yaml`) |
+| [`simulations/`](simulations/README.md) | Multiphysics & SPICE | Single-molecule translocation, CFD fluidics, op-amp SPICE, flexure FEA, electrostatics |
+| [`scripts/`](scripts/README.md) | Automation & DAQ Tooling | Universal multi-domain export manager, 100 kHz DAQ client, WebSocket bridge, PCB routers |
+| [`tests/`](tests/README.md) | Verification Framework | Multi-domain automated test suite, CAD collision checks, formal proofs (Z3), doc verification |
+| [`signal-viewer/`](signal-viewer/README.md) | Web Visualization | Zero-dependency browser-based real-time nanopore signal oscilloscope and visualizer |
+| [`docs/`](docs/README.md) | System Specifications | Engineering specifications, DAQ streaming spec, assembly SOP, casting guidelines, reports |
+| [`datasheets/`](datasheets/README.md) | Hardware References | Manufacturer datasheets, 3D component models, and component catalog index |
+| [`plugins/`](plugins/README.md) | CAD/EDA Plugins | KiCad action plugins connecting board layout to OpenAuto CFD multiphysics workflows |
+| [`renders/`](renders/README.md) | Visual Assets | Photorealistic 1080p exploded-view renders, turntable animations, and PCB visual diffs |
+| [`releases/`](releases/README.md) | Release Packages | Official fabrication releases, zipped Gerbers, drill files, BOMs, and SHA256 checksums |
+| [`openscad-legacy/`](openscad-legacy/README.md) | Legacy CAD (Frozen) | Historical OpenSCAD port kept for reference (superseded by `src/`) |
 
-### Co-Design, Simulation & Tools
-- [Micropore & Salt Aperture Configurations](docs/MICROPORE_NACL_CONFIGURATIONS.md): Working configuration matrix and simulation analysis for 10 µm and 100 µm pores in NaCl.
-- [Dual-Route TIA Netlist & BOM](docs/DUAL_ROUTE_AMPLIFIER_NETLIST_BOM.md): Complete point-to-point netlist, component tolerances, and recommended manufacturer BOM for Route 1 (LMP7721) and Route 2 (OPA192).
-- [OpenAuto-CFD & 3D Visualizer Guide](docs/OPENAUTO_CFD.md): Multiphysics co-simulation, interactive 3D assembly visualizer (`ocp_viewer`), and KiCad action plugin documentation.
-- [OpenAuto Project Manifest](openauto.project.json): Single-source-of-truth hardware manifest linking ECAD, MCAD, fluidics, and harnesses.
+### Root Repository File Manifest
+
+| File | Type | Description |
+| :--- | :--- | :--- |
+| [.gitignore](.gitignore) | Data / Config File | Git ignore rules for build artifacts, virtual environments, backups, and transient files. |
+| [.gitmodules](.gitmodules) | Data / Config File | Git submodule definitions (BOSL2 legacy library). |
+| [AGENTS.md](AGENTS.md) | Markdown Documentation | Authoritative guide and operational rules for AI agents navigating the MR1 codebase. |
+| [BOM.md](BOM.md) | Markdown Documentation | Comprehensive bill of materials with sourcing links for mechanical, fluidic, and electrical parts. |
+| [CASTING.md](CASTING.md) | Markdown Documentation | Standard operating procedure for PDMS/silicone flow cell gasket casting and degassing. |
+| [CITATION.cff](CITATION.cff) | Data / Config File | Citation metadata for citing MR1 in academic research and publications. |
+| [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Markdown Documentation | Contributor Covenant v2.1 code of conduct. |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Markdown Documentation | Engineering guidelines, coding standards, and pull request workflow. |
+| [EXPORTS.md](EXPORTS.md) | Markdown Documentation | Complete catalog of release deliverables and PCB fabrication ordering instructions. |
+| [LICENSE](LICENSE) | Data / Config File | CC0 1.0 Universal (CC0-1.0) Public Domain Dedication text. |
+| [Makefile](Makefile) | Data / Config File | Universal Makefile automating testing, CAD exports, KiCad builds, and verification. |
+| [PROJECT.md](PROJECT.md) | Markdown Documentation | High-level architectural overview, design contracts, and subsystem status. |
+| [REFACTOR_PLAN.md](REFACTOR_PLAN.md) | Markdown Documentation | Architectural roadmap and milestone breakdown for CAD, firmware, and EDA refactoring. |
+| [SECURITY.md](SECURITY.md) | Markdown Documentation | Security vulnerability reporting policy and electrical isolation guidelines. |
+| [TODO.md](TODO.md) | Markdown Documentation | Project roadmap, completed milestones, and pending tasks. |
+| [atlas.project.json](atlas.project.json) | JSON Data / Config | Atlas system project configuration and hardware metadata. |
+| [install.sh](install.sh) | Shell Script | Installation script for dependencies and viewers. |
+| [openauto.project.json](openauto.project.json) | JSON Data / Config | Single-source-of-truth hardware manifest linking CAD, KiCad, and simulation domains. |
+| [package-lock.json](package-lock.json) | JSON Data / Config | Pinned npm dependency tree lockfile. |
+| [package.json](package.json) | JSON Data / Config | Root Node.js package configuration for scripts and test harnesses. |
+| [pyproject.toml](pyproject.toml) | Data / Config File | Python package build metadata and dependencies. |
+| [requirements.txt](requirements.txt) | Text Document | Pinned Python virtual environment dependencies. |
+| [run_tests.py](run_tests.py) | Python Script / Module | Primary test runner orchestrating all unit, formal proof, and integration test suites. |
+| [setup_env.ps1](setup_env.ps1) | PowerShell Script | PowerShell bootstrap environment setup script for Windows. |
+| [setup_env.sh](setup_env.sh) | Shell Script | Bash bootstrap environment setup script for Linux and macOS. |

@@ -1,3 +1,5 @@
+> **Navigation:** [MR1 Root](../README.md) / signal-viewer
+
 # MR1 Signal Viewer
 
 A browser-based, single-channel solid-state nanopore current visualiser for the [MR1 WebSocket bridge](https://github.com/LokiMetaSmith/MR1/blob/main/scripts/websocket_bridge.py). **No npm packages or build step are required.**
@@ -78,3 +80,29 @@ The app uses modern browser features (`DataView.getBigUint64`, `ResizeObserver`,
 ## Signal analysis caveat
 
 A min/max pixel range preserves **extremes**, not the exact number, order, or duration of events in that pixel. The optional event detector operates on raw samples before any decimation. The baseline line is the **latest** estimate, not a reconstructed historical baseline trace.
+
+## Subdirectories & Navigation
+
+- **Parent Directory:** [.. (Root)](../README.md)
+- **Child Subdirectories:**
+  - [src/](src/README.md)
+  - [tests/](tests/README.md)
+
+## Related Subsystems & Cross-References
+
+- [MR1 Root](../README.md)
+- [WebSocket Bridge](../scripts/README.md)
+- [Source Files](src/README.md)
+- [Unit Tests](tests/README.md)
+
+## Directory File Manifest
+
+| File | Type | Description |
+| :--- | :--- | :--- |
+| [index.html](index.html) | HTML Document | Main web page for the real-time MR1 Signal Viewer. |
+| [package.json](package.json) | JSON Data / Config | Root Node.js package configuration for scripts and test harnesses. |
+| [standalone.html](standalone.html) | HTML Document | Bundled single-file standalone distribution of the signal viewer. |
+| [styles.css](styles.css) | CSS Stylesheet | CSS stylesheet for the dark-mode responsive oscilloscope interface. |
+
+---
+*Automated documentation check: This directory and its contents are verified by `tests/test_docs_and_references.py`.*

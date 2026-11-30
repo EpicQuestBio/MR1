@@ -1,3 +1,5 @@
+> **Navigation:** [MR1 Root](../README.md) / Pump_firmware
+
 # MR1 Pump & USB-PD Hub Firmware
 
 This directory contains the production C++ firmware for the **MR1 Pump & USB-PD Hub Board (`Pump/`)** targeting the **STM32G431CBU6** microcontroller (ARM Cortex-M4 @ 170 MHz).
@@ -69,3 +71,26 @@ pio run --target upload
 ```
 
 Configuration parameters (maximum allowable pressure limits, PWM base frequencies, and default flow rates) are defined in `include/config.h`.
+
+## Subdirectories & Navigation
+
+- **Parent Directory:** [.. (Root)](../README.md)
+- **Child Subdirectories:**
+  - [include/](include/README.md)
+  - [src/](src/README.md)
+
+## Related Subsystems & Cross-References
+
+- [MR1 Root](../README.md)
+- [Pump Board](../Pump/README.md)
+- [MR1 Firmware](../MR1_firmware/README.md)
+- [Fluidic Tubing](../wiring/README.md)
+
+## Directory File Manifest
+
+| File | Type | Description |
+| :--- | :--- | :--- |
+| [platformio.ini](platformio.ini) | Data / Config File | PlatformIO build environment configuration and board definitions. |
+
+---
+*Automated documentation check: This directory and its contents are verified by `tests/test_docs_and_references.py`.*
