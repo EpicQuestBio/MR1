@@ -19798,7 +19798,6 @@
 				(type solid)
 			)
 			(layer "F.Fab")
-			(hide yes)
 			(uuid "f0c6510c-d338-49ea-91a9-3c477d912112")
 		)
 		(fp_line

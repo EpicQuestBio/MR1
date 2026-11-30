@@ -294,43 +294,46 @@ def sanitize_silkscreen_over_guard(pcb_text: str) -> str:
             footer.append(line)
 
     def update_target_fp(ref: str, blk: str) -> str:
-        if ref == 'P4':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"P4\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>2.7 0 90\2', blk)
-            blk = re.sub(r'(\(fp_circle[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'P5':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"P5\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>6.0 3.46 30\2', blk)
-            blk = re.sub(r'(\(fp_circle[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-            blk = re.sub(r'(\(fp_text\s+user\s+\"GUARD\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'P6':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"P6\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>2.6 0 0\2', blk)
-            blk = re.sub(r'(\(fp_circle[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'P8':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"P8\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>-2.0 0 0\2', blk)
-            blk = re.sub(r'(\(fp_circle[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'P2':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"P2\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2\n\t\t\t(hide yes)', blk)
-            blk = re.sub(r'(\(fp_circle[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-            blk = re.sub(r'(\(fp_text\s+user\s+\"GUARD\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'U2':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"U2\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>-0.04 5.2 0\2', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-            blk = re.sub(r'(\(fp_poly[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'R1':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"R1\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>-4.5 0 90\2', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'C1':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"C1\"[\s\S]*?\(at\s+)[^\)]+(\))', r'\g<1>-4.5 0 90\2', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'C19':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"C19\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2\n\t\t\t(hide yes)', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'C14':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"C14\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2\n\t\t\t(hide yes)', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        elif ref == 'R32':
-            blk = re.sub(r'(\(property\s+\"Reference\"\s+\"R32\"[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2\n\t\t\t(hide yes)', blk)
-            blk = re.sub(r'(\(fp_line[\s\S]*?\(layer\s+\")F\.SilkS(\"\))', r'\g<1>F.Fab\2', blk)
-        return blk
+        # 1. Update Reference property position and visibility
+        prop_pattern = re.compile(r"(\t\t\(property\s+\"Reference\"\s+\"" + re.escape(ref) + r"\"[\s\S]*?\n\t\t\))")
+        m = prop_pattern.search(blk)
+        if m:
+            prop_str = m.group(1)
+            at_coords = {
+                "P4": "2.7 0 90",
+                "P5": "6.0 3.46 30",
+                "P6": "2.6 0 0",
+                "P8": "-2.0 0 0",
+                "U2": "-0.04 5.2 0",
+                "R1": "-4.5 0 90",
+                "C1": "-4.5 0 90",
+            }
+            if ref in at_coords:
+                prop_str = re.sub(r"\(at\s+[^\)]+\)", f"(at {at_coords[ref]})", prop_str)
+
+            if ref in {"P2", "C19", "C14", "R32"}:
+                prop_str = prop_str.replace('"F.SilkS"', '"F.Fab"')
+                if "(hide yes)" not in prop_str:
+                    prop_str = re.sub(r'(\(layer\s+\"F\.Fab\"\))', r'\1\n\t\t\t(hide yes)', prop_str)
+
+            blk = blk[:m.start()] + prop_str + blk[m.end():]
+
+        # 2. Move any footprint silkscreen graphic elements to F.Fab
+        lines = blk.splitlines(keepends=True)
+        new_lines = []
+        in_fp_graphic = False
+        tags = ("(fp_line", "(fp_circle", "(fp_poly", "(fp_text", "(fp_rect")
+        for line in lines:
+            s = line.strip()
+            if s.startswith(tags):
+                in_fp_graphic = True
+            if in_fp_graphic and '(layer "F.SilkS")' in line:
+                line = line.replace('"F.SilkS"', '"F.Fab"')
+            if in_fp_graphic and s == ")":
+                in_fp_graphic = False
+            new_lines.append(line)
+
+        return "".join(new_lines)
 
     targets = {'P4', 'P5', 'P6', 'P8', 'P2', 'U2', 'R1', 'C1', 'C19', 'R32'}
     new_blocks = []
