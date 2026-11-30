@@ -66,7 +66,7 @@ def extract_board_center(pcb_path: Path = DEFAULT_PCB_PATH) -> tuple[float, floa
 
 
 def verify_amplifier_pcb(pcb_path: Path = DEFAULT_PCB_PATH) -> list[str]:
-    """Verifies that all 12 pogo pins on the PCB match stack_spec.py."""
+    """Verifies that all active pogo pins on the PCB match stack_spec.py."""
     if not pcb_path.exists():
         return [f"PCB file does not exist: {pcb_path}"]
 
@@ -74,10 +74,11 @@ def verify_amplifier_pcb(pcb_path: Path = DEFAULT_PCB_PATH) -> list[str]:
     placements = extract_pin_placements_from_pcb(pcb_path)
     issues = []
 
-    if len(placements) != len(spec.PINS):
-        issues.append(f"Expected {len(spec.PINS)} pins, found {len(placements)} on PCB")
+    active_pins = [p for p in spec.PINS if p.number <= 12]
+    if len(placements) != len(active_pins):
+        issues.append(f"Expected {len(active_pins)} pins, found {len(placements)} on PCB")
 
-    for pin_def in spec.PINS:
+    for pin_def in active_pins:
         ref = pin_def.ref
         if ref not in placements:
             issues.append(f"Missing pin {ref} from PCB")
@@ -112,7 +113,8 @@ def update_amplifier_pcb(pcb_path: Path = DEFAULT_PCB_PATH, dry_run: bool = Fals
     text = pcb_path.read_text(encoding="utf-8")
     modified = False
 
-    for pin_def in spec.PINS:
+    active_pins = [p for p in spec.PINS if p.number <= 12]
+    for pin_def in active_pins:
         ref = pin_def.ref
         expected_kx, expected_ky = spec.kicad_xy(pin_def.x, pin_def.y)
         expected_x = center_x + expected_kx
@@ -156,27 +158,36 @@ def sync_spec_from_pcb(pcb_path: Path = DEFAULT_PCB_PATH, spec_path: Path = REPO
 
     center_x, center_y = extract_board_center(pcb_path)
     placements = extract_pin_placements_from_pcb(pcb_path)
-    if len(placements) != 12:
-        raise ValueError(f"Expected 12 pins on PCB, found {len(placements)}")
+    active_pins = [p for p in spec.PINS if p.number <= 12]
+    if len(placements) != len(active_pins):
+        raise ValueError(f"Expected {len(active_pins)} active pins on PCB, found {len(placements)}")
 
     lines = []
     for pin_def in spec.PINS:
         ref = pin_def.ref
-        if ref not in placements:
-            raise KeyError(f"Missing {ref} from PCB placements")
-        actual = placements[ref]
-        cad_x = round(actual["x"] - center_x, 4)
-        cad_y = round(center_y - actual["y"], 4)
-        fp_name = str(actual.get("footprint", ""))
-        is_guarded = any(k in fp_name for k in ("Guard", "Guarded", "GNDA"))
-        ring_net = pin_def.ring if (is_guarded or pin_def.ring) else None
-        side = pin_def.side
+        if pin_def.number <= 12:
+            if ref not in placements:
+                raise KeyError(f"Missing {ref} from PCB placements")
+            actual = placements[ref]
+            cad_x = round(actual["x"] - center_x, 4)
+            cad_y = round(center_y - actual["y"], 4)
+            fp_name = str(actual.get("footprint", ""))
+            is_guarded = any(k in fp_name for k in ("Guard", "Guarded", "GNDA"))
+            ring_net = pin_def.ring if (is_guarded or pin_def.ring) else None
+            side = pin_def.side
 
-        ring_str = f', ring={ring_net}' if ring_net else ""
-        desc_str = f', description="{pin_def.description}"' if pin_def.description else ""
-        lines.append(
-            f'    PinSpec({pin_def.number}, "{pin_def.net}", {side.upper()}, {cad_x}, {cad_y}, "{pin_def.role}"{ring_str}{desc_str}),'
-        )
+            ring_str = f', ring={ring_net}' if ring_net else ""
+            desc_str = f', description="{pin_def.description}"' if pin_def.description else ""
+            lines.append(
+                f'    PinSpec({pin_def.number}, "{pin_def.net}", {side.upper()}, {cad_x}, {cad_y}, "{pin_def.role}"{ring_str}{desc_str}),'
+            )
+        else:
+            side = pin_def.side
+            ring_str = f', ring={pin_def.ring}' if pin_def.ring else ""
+            desc_str = f', description="{pin_def.description}"' if pin_def.description else ""
+            lines.append(
+                f'    PinSpec({pin_def.number}, "{pin_def.net}", {side.upper()}, {pin_def.x}, {pin_def.y}, "{pin_def.role}"{ring_str}{desc_str}),'
+            )
 
     new_pins_block = "PINS: Tuple[PinSpec, ...] = (\n" + "\n".join(lines) + "\n)"
     spec_content = spec_path.read_text(encoding="utf-8")
@@ -230,7 +241,8 @@ def main() -> int:
                 return 1
         return 1
     else:
-        print(f"[OK] Amplifier PCB pins are 100% in sync with stack_spec (all 12 on F.Cu).")
+        active_pins = [p for p in spec.PINS if p.number <= 12]
+        print(f"[OK] Amplifier PCB pins are 100% in sync with stack_spec (all {len(active_pins)} active pins on F.Cu).")
         return 0
 
 
