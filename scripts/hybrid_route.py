@@ -779,6 +779,124 @@ def lock_existing_copper(pcb_path: Path) -> None:
     print("[Stage 2 Lock] Locked all high-speed/fanout tracks and vias.")
 
 
+def apply_curved_eyelet_via_teardrops(
+    pcb_path: Path,
+    oar_dir: Path,
+    python_bin: str,
+    cu_layers: list[str],
+) -> int:
+    """
+    Enables curved & eyelet teardrop connections on all vias:
+      1. Updates companion .kicad_pro teardrop_options and teardrop_parameters
+         (td_enabled=true, td_curve_segcount=6, td_height_ratio=1.0, td_onvia=true).
+      2. Sets native KiCad 10 curved/eyelet teardrop parameters on every PCB_VIA.
+      3. Synthesizes DRC-clean curved via teardrop copper fillets via OpenAutoRouter's
+         postprocessing/teardrop.py when available.
+    """
+    import tempfile
+
+    pro_path = pcb_path.with_suffix(".kicad_pro")
+    if pro_path.exists():
+        pro_data = json.loads(pro_path.read_text(encoding="utf-8"))
+        ds = pro_data.setdefault("board", {}).setdefault("design_settings", {})
+        for opt in ds.get("teardrop_options", []):
+            opt["td_onvia"] = True
+        for param in ds.get("teardrop_parameters", []):
+            param["td_enabled"] = True
+            param["td_curve_segcount"] = 6
+            param["td_height_ratio"] = 1.0
+            param["td_length_ratio"] = 0.5
+            param["td_allow_use_two_tracks"] = True
+            param["td_on_pad_in_zone"] = True
+        pro_path.write_text(json.dumps(pro_data, indent=2) + "\n", encoding="utf-8")
+        print(f"[Teardrops] Enabled curved eyelet teardrops in {pro_path.name}")
+
+    layer_map = {"F.Cu": "F", "B.Cu": "B", "In1.Cu": "In1", "In2.Cu": "In2"}
+    oar_layers = {layer_map.get(l, l) for l in cu_layers}
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        board_json = tmp / "board.json"
+        routes_json = tmp / "routes.json"
+        td_json = tmp / "teardrops.json"
+
+        export_board_py = oar_dir / "kicad" / "export_board.py"
+        routes_export_py = oar_dir / "kicad" / "routes_export.py"
+        teardrop_py = oar_dir / "postprocessing" / "teardrop.py"
+
+        has_oar_td = export_board_py.exists() and routes_export_py.exists() and teardrop_py.exists()
+        via_td_count = 0
+
+        if has_oar_td:
+            run_cmd([python_bin, str(export_board_py), str(pcb_path), str(board_json)], step_name="Teardrop Board Export")
+            run_cmd([python_bin, str(routes_export_py), str(pcb_path), str(routes_json)], step_name="Teardrop Routes Export")
+
+            gen_code = (
+                "import json, sys; "
+                f"sys.path.insert(0, {str(oar_dir)!r}); "
+                "from postprocessing.teardrop import teardrop; "
+                f"D = json.load(open({str(board_json)!r})); "
+                f"R = json.load(open({str(routes_json)!r})); "
+                "vias = R.get('vias', []); "
+                "via_d = max((v.get('size', 0.7) for v in vias), default=0.7); "
+                f"td = [z for z in teardrop(D, R, via_d=via_d, cu_layers={oar_layers!r}) if z.get('category') == 'via']; "
+                f"json.dump(td, open({str(td_json)!r}, 'w')); "
+                "print(len(td))"
+            )
+            res = subprocess.run([sys.executable, "-c", gen_code], capture_output=True, text=True)
+            if res.returncode != 0:
+                print(f"[Teardrops] Warning: OpenAutoRouter teardrop pass failed: {res.stderr.strip()}", file=sys.stderr)
+                has_oar_td = False
+            else:
+                via_td_count = int(res.stdout.strip().splitlines()[-1])
+
+        apply_code = (
+            "import json, pcbnew; "
+            f"b = pcbnew.LoadBoard({str(pcb_path)!r}); "
+            "via_cnt = 0; "
+            "\nfor t in b.GetTracks():\n"
+            "    if t.GetClass() == 'PCB_VIA':\n"
+            "        t.SetTeardropsEnabled(True)\n"
+            "        t.SetTeardropCurved(True)\n"
+            "        t.SetTeardropAllowSpanTwoTracks(True)\n"
+            "        t.SetTeardropBestWidthRatio(1.0)\n"
+            "        t.SetTeardropBestLengthRatio(0.5)\n"
+            "        t.SetTeardropPreferZoneConnections(True)\n"
+            "        via_cnt += 1\n"
+            "cu_set = {pcbnew.F_Cu, pcbnew.B_Cu, pcbnew.In1_Cu, pcbnew.In2_Cu}\n"
+            "to_remove = [d for d in b.GetDrawings() if d.GetClass() == 'PCB_SHAPE' and d.GetShape() == pcbnew.SHAPE_T_POLY and d.GetLayer() in cu_set]\n"
+            "for d in to_remove:\n"
+            "    b.Remove(d)\n"
+            f"td_path = {str(td_json)!r}\n"
+            "added = 0\n"
+            f"if {has_oar_td!r}:\n"
+            "    td = json.load(open(td_path))\n"
+            "    LAY = {'F': pcbnew.F_Cu, 'B': pcbnew.B_Cu, 'In1': pcbnew.In1_Cu, 'In2': pcbnew.In2_Cu}\n"
+            "    MM = pcbnew.FromMM\n"
+            "    nets = {n.GetNetname(): n for n in b.GetNetsByName().values()}\n"
+            "    for z in td:\n"
+            "        if z['layer'] not in LAY or z['net'] not in nets:\n"
+            "            continue\n"
+            "        fo = pcbnew.PCB_SHAPE(b)\n"
+            "        fo.SetShape(pcbnew.SHAPE_T_POLY)\n"
+            "        ps = pcbnew.SHAPE_POLY_SET()\n"
+            "        ps.NewOutline()\n"
+            "        for x, y in z['pts']:\n"
+            "            ps.Append(MM(x), MM(y))\n"
+            "        fo.SetPolyShape(ps)\n"
+            "        fo.SetFilled(True)\n"
+            "        fo.SetWidth(0)\n"
+            "        fo.SetLayer(LAY[z['layer']])\n"
+            "        fo.SetNet(nets[z['net']])\n"
+            "        b.Add(fo)\n"
+            "        added += 1\n"
+            f"b.Save({str(pcb_path)!r})\n"
+            "print(f'vias={via_cnt} shapes={added}')\n"
+        )
+        run_cmd([python_bin, "-c", apply_code], step_name="Apply Curved & Eyelet Via Teardrops")
+        return via_td_count
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Hybrid KiCad Auto-Routing Pipeline Orchestrator (MR1)")
     parser.add_argument("pcb", type=Path, help="Path to target .kicad_pcb file")
@@ -811,6 +929,10 @@ def main() -> int:
     parser.add_argument("--skip-place", action="store_true", help="Skip Stage 1 (OpenAutoRouter placement)")
     parser.add_argument("--skip-highspeed", action="store_true", help="Skip Stage 2 (KiCadRoutingTools)")
     parser.add_argument("--skip-general", action="store_true", help="Skip Stage 3 (trouting)")
+    parser.add_argument("--keep-tracks", action="store_true",
+                        help="Preserve existing tracks and vias during trouting (--keep-tracks)")
+    parser.add_argument("--via-teardrops", action="store_true",
+                        help="Enable curved & eyelet teardrop connections on all vias")
 
     # Tool locations
     default_tools_base = Path(
@@ -938,22 +1060,29 @@ def main() -> int:
     # STAGE 3: trouting (PathFinder General Routing & GND Pour)
     # ---------------------------------------------------------
     if not args.skip_general:
+        trouting_cmd = [
+            args.python_bin,
+            str(args.trouting_dir / "trouting.py"),
+            str(pcb_path),
+        ]
+        if args.keep_tracks:
+            trouting_cmd.append("--keep-tracks")
         run_cmd(
-            [
-                args.python_bin,
-                str(args.trouting_dir / "trouting.py"),
-                str(pcb_path),
-                "--layers",
-                *args.layers,
-            ],
+            trouting_cmd,
             cwd=args.trouting_dir,
             step_name="Stage 3: trouting PathFinder & Pour Stitching",
         )
 
     # ---------------------------------------------------------
+    # STAGE 3.5: Curved & Eyelet Via Teardrops
+    # ---------------------------------------------------------
+    if args.via_teardrops:
+        apply_curved_eyelet_via_teardrops(pcb_path, args.oar_dir, args.python_bin, args.layers)
+
+    # ---------------------------------------------------------
     # STAGE 4: Zone Refill & Post-Route DRC Verification
     # ---------------------------------------------------------
-    if args.export_fab:
+    if args.export_fab or args.via_teardrops:
         refill_copper_zones(pcb_path, args.python_bin)
 
     post_drc_data = run_kicad_drc(pcb_path, post_drc_path, step_name="Final DRC Verification")
