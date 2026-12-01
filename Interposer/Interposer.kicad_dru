@@ -1,0 +1,6 @@
+(version 1)
+
+(rule "Fluid Flow Path Keepout (Non-Electrode Nets)"
+  (constraint disallow track via)
+  (condition "(A.intersectsArea('Fluid_Cis_Corridor') || A.intersectsArea('Fluid_Trans_Corridor')) && A.NetName != 'WS_CIS' && A.NetName != 'WS_CIS_WIDE' && A.NetName != 'RE_TRANS' && A.NetName != 'CE_GNDA'")
+)

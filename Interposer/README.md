@@ -22,6 +22,7 @@ KiCad 10.0 project for the 4-electrode PTFE/Rogers flow cell interposer. Routes 
 
 | File | Type | Description |
 | :--- | :--- | :--- |
+| [Interposer.kicad_dru](Interposer.kicad_dru) | KiCad Design Rules | Custom DRC keepout rule forbidding non-electrode tracks/vias inside the Cis and Trans fluid flow corridors. |
 | [Interposer.kicad_pcb](Interposer.kicad_pcb) | KiCad PCB Layout | KiCad PCB layout of the 4-electrode PTFE interposer board (electrodes, guard rings, fluid holes H1–H4). |
 | [Interposer.kicad_prl](Interposer.kicad_prl) | KiCad Local Settings | Project asset: `Interposer.kicad_prl`. |
 | [Interposer.kicad_pro](Interposer.kicad_pro) | KiCad Project Config | KiCad project configuration for the interposer. |

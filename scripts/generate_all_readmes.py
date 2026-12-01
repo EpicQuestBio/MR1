@@ -314,6 +314,7 @@ FILE_DESCRIPTIONS = {
     "sym-lib-table": "KiCad symbol library table linking project symbol libraries.",
     "weep_sense.kicad_sch": "Sub-schematic for conductive weep moat fluid leakage detection and hardware interlock.",
     # Interposer
+    "Interposer.kicad_dru": "Custom DRC keepout rule forbidding non-electrode tracks/vias inside the Cis and Trans fluid flow corridors.",
     "Interposer.kicad_pcb": "KiCad PCB layout of the 4-electrode PTFE interposer board (electrodes, guard rings, fluid holes H1–H4).",
     "Interposer.kicad_pro": "KiCad project configuration for the interposer.",
     "Interposer.kicad_sch": "Schematic for the 4-electrode interposer board.",
