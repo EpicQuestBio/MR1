@@ -226,7 +226,7 @@ class TestPumpControllerPCB(unittest.TestCase):
 
         self.assertEqual(self.footprints["U301"]["lib_id"], "Sensor_Pressure:Honeywell_ABPDAN")
         self.assertEqual(self.footprints["U302"]["lib_id"], "Sensor_Pressure:Honeywell_ABPDAN")
-        self.assertLess(self.footprints["U301"]["x"], 70.0)
+        self.assertGreater(self.footprints["U301"]["x"], 120.0)
         self.assertGreater(self.footprints["U302"]["x"], 130.0)
 
         self.assertEqual(self.footprints["U501"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-6")
