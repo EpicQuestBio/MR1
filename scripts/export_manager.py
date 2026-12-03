@@ -334,6 +334,10 @@ def export_kicad(verbose=True):
     success = True
     for b in boards:
         b_name = b["name"]
+        if b["gerber_dir"].exists():
+            shutil.rmtree(b["gerber_dir"])
+        if b["pos_dir"].exists():
+            shutil.rmtree(b["pos_dir"])
         b["gerber_dir"].mkdir(parents=True, exist_ok=True)
         b["pos_dir"].mkdir(parents=True, exist_ok=True)
 
