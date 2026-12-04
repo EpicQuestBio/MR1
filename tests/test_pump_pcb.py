@@ -136,7 +136,7 @@ class TestPumpControllerPCB(unittest.TestCase):
             self.assertAlmostEqual(fp["y"], my, places=2)
 
     def test_footprint_inventory_and_layers(self):
-        """Verify all 88 schematic components, 0 legacy refs, 4 copper layers, and uninterrupted In1.Cu."""
+        """Verify all 88 schematic components, 0 legacy refs, and 2 copper layers (F.Cu, B.Cu)."""
         expected_refs = (
             [f"C{i}" for i in range(101, 114)]
             + [f"C{i}" for i in range(201, 211)]
@@ -161,14 +161,16 @@ class TestPumpControllerPCB(unittest.TestCase):
             self.assertNotIn(legacy_ref, self.footprints, f"Legacy refdes {legacy_ref} must not exist")
 
         layers_blk = extract_top_blocks(self.content, "layers")[0]
-        for cu_layer in ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"):
+        for cu_layer in ("F.Cu", "B.Cu"):
             self.assertIn(f'"{cu_layer}"', layers_blk, f"Copper layer {cu_layer} must be declared")
+        for unused_layer in ("In1.Cu", "In2.Cu"):
+            self.assertNotIn(f'"{unused_layer}"', layers_blk, f"Unused inner layer {unused_layer} must not be declared")
 
-        in1_segments = [
+        inner_segments = [
             seg for seg in extract_top_blocks(self.content, "segment")
-            if '(layer "In1.Cu")' in seg
+            if '(layer "In1.Cu")' in seg or '(layer "In2.Cu")' in seg
         ]
-        self.assertEqual(len(in1_segments), 0, "In1.Cu must remain an uninterrupted solid GND reference plane")
+        self.assertEqual(len(inner_segments), 0, "2-layer Pump PCB must have no inner-layer segments")
 
     def test_mcu_stm32_qfn48_footprint_completion(self):
         """Verify U11 STM32G431CBU6 QFN-48 footprint, all 49 pads, and key schematic nets."""
@@ -234,7 +236,7 @@ class TestPumpControllerPCB(unittest.TestCase):
         self.assertEqual(self.footprints["U503"]["lib_id"], "Package_SO:TSSOP-10_3x3mm_P0.5mm")
 
     def test_hierarchical_nets_and_filled_zones(self):
-        """Verify filled copper zones exist for GND and all 5 In2.Cu power islands."""
+        """Verify filled GND copper zones exist on F.Cu and B.Cu."""
         zone_blocks = extract_top_blocks(self.content, "zone")
         filled_by_net_layer = {}
         for zblk in zone_blocks:
@@ -244,13 +246,8 @@ class TestPumpControllerPCB(unittest.TestCase):
                 filled_by_net_layer[(net_m.group(1), layer_m.group(1))] = "(filled_polygon" in zblk
 
         expected_zones = [
-            ("GND", "In1.Cu"),
+            ("GND", "F.Cu"),
             ("GND", "B.Cu"),
-            ("/USB_Interconnect/+5V_MR1_CLEAN", "In2.Cu"),
-            ("/MCU_STM32/+3V3", "In2.Cu"),
-            ("/Power_PD/+5V_BUCK", "In2.Cu"),
-            ("/Motor_Drivers/VMOTOR", "In2.Cu"),
-            ("/Power_PD/+VBUS_PD", "In2.Cu"),
         ]
         for key in expected_zones:
             self.assertIn(key, filled_by_net_layer, f"Zone {key} must exist")

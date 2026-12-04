@@ -179,13 +179,13 @@ class TestExportsE2E(unittest.TestCase):
             "Pump-F_Cu.gtl",
             "Pump-B_Cu.gbl",
             "Pump-Edge_Cuts.gm1",
-            "Pump-In1_Cu.g1",
-            "Pump-In2_Cu.g2",
             "Pump.drl",
         ]
         for layer in expected_pump_layers:
             p = pump_dir / layer
             self.assertTrue(p.exists(), f"Missing Pump Gerber layer: {layer}")
+        for stale_layer in ("Pump-In1_Cu.g1", "Pump-In2_Cu.g2"):
+            self.assertFalse((pump_dir / stale_layer).exists(), f"Stale inner Pump Gerber layer must not exist: {stale_layer}")
 
         int_dir = EXPORTS_DIR / "gerbers_interposer"
         self.assertTrue(int_dir.exists(), "Missing gerbers_interposer directory")

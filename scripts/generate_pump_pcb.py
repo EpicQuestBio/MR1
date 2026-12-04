@@ -9,7 +9,7 @@ MR1 External Pump & USB-PD Controller Board (Pump/Pump.kicad_pcb).
 Matches physical enclosure & schematic specifications:
 - Board outline: 88.0 x 51.8 mm (X=[56.0, 144.0], Y=[56.0, 107.8]) with 2.0 mm corner chamfers,
   leaving 36.2 mm open at the bottom (Y=107.8..144.0) for peristaltic pump motor mounting
-- 4-layer FR4 stackup (1.6 mm): F.Cu, In1.Cu (solid GND), In2.Cu (5 power islands), B.Cu
+- 2-layer FR4 stackup (1.6 mm): F.Cu (signal + GND pour), B.Cu (signal + GND pour)
 - Mounting holes: MH1..MH4 (M3) at (62, 62), (138, 62), (62, 100), (138, 100)
 - Dual GCT USB4085 USB-C connectors: J7 (USB_C_HOST) at X=85.0 mm, J6 (USB_C_MR1_OUT) at X=115.0 mm
 - Dual Honeywell ABPDAN pressure transducers: U301 (port left), U302 (port right)
@@ -63,8 +63,6 @@ PCB_HEADER_TEMPLATE = """(kicad_pcb
 \t(paper "A4")
 \t(layers
 \t\t(0 "F.Cu" signal)
-\t\t(4 "In1.Cu" signal)
-\t\t(6 "In2.Cu" signal)
 \t\t(2 "B.Cu" signal)
 \t\t(9 "F.Adhes" user "F.Adhesive")
 \t\t(11 "B.Adhes" user "B.Adhesive")
@@ -102,30 +100,8 @@ PCB_HEADER_TEMPLATE = """(kicad_pcb
 \t\t\t\t(thickness 0.035)
 \t\t\t)
 \t\t\t(layer "dielectric 1"
-\t\t\t\t(type "prepreg")
-\t\t\t\t(thickness 0.1)
-\t\t\t\t(material "FR4")
-\t\t\t\t(epsilon_r 4.5)
-\t\t\t\t(loss_tangent 0.02)
-\t\t\t)
-\t\t\t(layer "In1.Cu"
-\t\t\t\t(type "copper")
-\t\t\t\t(thickness 0.035)
-\t\t\t)
-\t\t\t(layer "dielectric 2"
 \t\t\t\t(type "core")
-\t\t\t\t(thickness 1.2)
-\t\t\t\t(material "FR4")
-\t\t\t\t(epsilon_r 4.5)
-\t\t\t\t(loss_tangent 0.02)
-\t\t\t)
-\t\t\t(layer "In2.Cu"
-\t\t\t\t(type "copper")
-\t\t\t\t(thickness 0.035)
-\t\t\t)
-\t\t\t(layer "dielectric 3"
-\t\t\t\t(type "prepreg")
-\t\t\t\t(thickness 0.1)
+\t\t\t\t(thickness 1.51)
 \t\t\t\t(material "FR4")
 \t\t\t\t(epsilon_r 4.5)
 \t\t\t\t(loss_tangent 0.02)
@@ -1802,7 +1778,7 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
 
             board.Add(fp)
 
-        # 4. Add 4-layer copper zones (In1.Cu solid GND, B.Cu GND flood, In2.Cu 5 power islands)
+        # 4. Add 2-layer copper zones (F.Cu and B.Cu GND flood)
         def add_zone(net_name, layer_name, poly_pts, clearance=0.25):
             z = pcbnew.ZONE(board)
             z.SetNet(net_map[net_name])
@@ -1825,10 +1801,8 @@ def build_pump_board(out_path: Path = PUMP_PCB_PATH) -> Path:
             (56.5, 59.0), (59.0, 56.5), (141.0, 56.5), (143.5, 59.0),
             (143.5, 104.8), (141.0, 107.3), (59.0, 107.3), (56.5, 104.8),
         ]
-        add_zone("GND", "In1.Cu", board_zone_pts, clearance=0.25)
+        add_zone("GND", "F.Cu", board_zone_pts, clearance=0.25)
         add_zone("GND", "B.Cu", board_zone_pts, clearance=0.25)
-        for pnet, pts_p in ISLAND_POLYS.items():
-            add_zone(pnet, "In2.Cu", pts_p, clearance=0.25)
 
         # 5. Deterministic multi-layer routing with priority-boost retry
         boost = [
