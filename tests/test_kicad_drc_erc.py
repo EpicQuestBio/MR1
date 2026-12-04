@@ -132,6 +132,14 @@ class TestKiCadDrcErcGate(unittest.TestCase):
         erc_data = run_sch_erc(sch_path)
         self.assertIn("sheets", erc_data)
 
+    def test_end_to_end_pcb_bom_datasheet_parity(self):
+        """Verifies PCB <-> BOM <-> LCSC/Datasheet footprint and pin-count parity across all boards."""
+        from scripts.verify_datasheets import run_verification
+
+        rc, findings = run_verification(skip_download=True)
+        self.assertEqual(rc, 0, f"PCB/BOM/Datasheet mismatches found: {findings}")
+        self.assertEqual(findings, [])
+
 
 if __name__ == "__main__":
     unittest.main()

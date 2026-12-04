@@ -289,6 +289,27 @@
     "status": "OK",
     "stock": 0
   },
+  "C134544": {
+    "brand": "Lelon",
+    "lcsc": "C134544",
+    "mpn": "RGA100M2WBK-1020",
+    "package": "Through Hole,D10xL20mm",
+    "params": {
+      "Capacitance": "10uF",
+      "Diameter": "10mm",
+      "Height - Seated (Max)": "20mm",
+      "Lifetime": "2000hrs@105\u2103",
+      "Pin Spacing": "5mm",
+      "Polarity type": "Polarized",
+      "Tolerance": "\u00b120%",
+      "Voltage Rating": "450V"
+    },
+    "pdf_file": "datasheets/catalog/C134544_RGA100M2WBK-1020.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/4c24331a509fc402a3916b1207116767.pdf?productCode=C134544",
+    "status": "OK",
+    "stock": 0
+  },
   "C136082": {
     "brand": "HELE",
     "lcsc": "C136082",
@@ -694,6 +715,10 @@
     "status": "OK",
     "stock": 429825
   },
+  "C168740": {
+    "lcsc": "C168740",
+    "status": "NOT_IN_LCSC"
+  },
   "C1705": {
     "brand": "Samsung Electro-Mechanics",
     "lcsc": "C1705",
@@ -842,6 +867,32 @@
     "status": "OK",
     "stock": 977
   },
+  "C22435174": {
+    "brand": "TECH PUBLIC",
+    "lcsc": "C22435174",
+    "mpn": "TPNCP163ASN330T1G",
+    "package": "SOT-23-5",
+    "params": {
+      "Features": "Enable control;Over Current Protection;Thermal shutdown",
+      "Number of Outputs": "1",
+      "Operating Temperature": "-40\u2103~+150\u2103@(Tj)",
+      "Operating Voltage": "6V",
+      "Output Configuration": "Positive",
+      "Output Current": "250mA",
+      "Output Type": "Fixed",
+      "Output Voltage": "3.3V",
+      "Supply Current (Iq)": "65uA"
+    },
+    "pdf_file": "datasheets/catalog/C22435174_TPNCP163ASN330T1G.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/87658fb8eeb7dd70103c5b5e3c6836bf.pdf?productCode=C22435174",
+    "status": "OK",
+    "stock": 5995
+  },
+  "C22550": {
+    "lcsc": "C22550",
+    "status": "NOT_IN_LCSC"
+  },
   "C2337": {
     "brand": "BOOMELE(Boom Precision Elec)",
     "lcsc": "C2337",
@@ -956,6 +1007,26 @@
     "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25078",
     "status": "OK",
     "stock": 3500
+  },
+  "C25100": {
+    "brand": "UNI-ROYAL",
+    "lcsc": "C25100",
+    "mpn": "0402WGF270JTCE",
+    "package": "0402",
+    "params": {
+      "Operating Temperature": "-55\u2103~+155\u2103",
+      "Power(Watts)": "62.5mW",
+      "Resistance": "27\u03a9",
+      "Temperature Coefficient": "\u00b1100ppm/\u2103",
+      "Tolerance": "\u00b11%",
+      "Type": "Thick Film Resistor",
+      "Voltage Rating": "50V"
+    },
+    "pdf_file": "datasheets/catalog/C25100_0402WGF270JTCE.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25100",
+    "status": "OK",
+    "stock": 288900
   },
   "C25104": {
     "brand": "UNI-ROYAL",
@@ -1116,6 +1187,26 @@
     "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25363",
     "status": "OK",
     "stock": 135600
+  },
+  "C25744": {
+    "brand": "UNI-ROYAL",
+    "lcsc": "C25744",
+    "mpn": "0402WGF1002TCE",
+    "package": "0402",
+    "params": {
+      "Operating Temperature": "-55\u2103~+155\u2103",
+      "Power(Watts)": "62.5mW",
+      "Resistance": "10k\u03a9",
+      "Temperature Coefficient": "\u00b1100ppm/\u2103",
+      "Tolerance": "\u00b11%",
+      "Type": "Thick Film Resistor",
+      "Voltage Rating": "50V"
+    },
+    "pdf_file": "datasheets/catalog/C25744_0402WGF1002TCE.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/0a975aaa49b7c97f38a963127be4a823.pdf?productCode=C25744",
+    "status": "OK",
+    "stock": 3915800
   },
   "C25756": {
     "brand": "UNI-ROYAL",
@@ -1337,6 +1428,32 @@
     "status": "OK",
     "stock": 1479500
   },
+  "C26406": {
+    "brand": "Samsung Electro-Mechanics",
+    "lcsc": "C26406",
+    "mpn": "CL05C120JB5NNNC",
+    "package": "0402",
+    "params": {
+      "Capacitance": "12pF",
+      "Temperature Coefficient": "C0G",
+      "Tolerance": "\u00b15%",
+      "Voltage Rating": "50V"
+    },
+    "pdf_file": "datasheets/catalog/C26406_CL05C120JB5NNNC.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C26406",
+    "status": "OK",
+    "stock": 15200
+  },
+  "C2673296": {
+    "brand": "Analog Devices / Maxim Integrated",
+    "lcsc": "C2673296",
+    "mpn": "MAX4564EUA+T",
+    "package": "uMAX-8",
+    "pdf_file": "datasheets/amplifier/MAX4564.pdf",
+    "pdf_status": "OK",
+    "status": "OK"
+  },
   "C2678061": {
     "brand": "ST",
     "lcsc": "C2678061",
@@ -1400,14 +1517,6 @@
     "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/48e7719b8946be3d2f79eeab894c4af9.pdf?productCode=C2681320",
     "status": "OK",
     "stock": 8525
-  },
-  "C2673296": {
-    "brand": "Analog Devices / Maxim Integrated",
-    "lcsc": "C2673296",
-    "mpn": "MAX4564EUA+T",
-    "package": "uMAX-8",
-    "pdf_file": "datasheets/amplifier/MAX4564.pdf",
-    "status": "OK"
   },
   "C26833": {
     "brand": "TI",
@@ -1508,6 +1617,29 @@
     "status": "OK",
     "stock": 445
   },
+  "C2836442": {
+    "brand": "KNSCHA",
+    "lcsc": "C2836442",
+    "mpn": "RVT100UF35V67RV0034",
+    "package": "SMD,D6.3xL7.7mm",
+    "params": {
+      "Capacitance": "100uF",
+      "Diameter": "6.3mm",
+      "Equivalent Series Resistance(ESR)": "-",
+      "Height - Seated (Max)": "7.7mm",
+      "Lifetime": "2000hrs@105\u2103",
+      "Operating Temperature": "-55\u2103~+105\u2103",
+      "Polarity type": "Polarized",
+      "Ripple Current": "110mA@120Hz",
+      "Tolerance": "\u00b120%",
+      "Voltage Rating": "35V"
+    },
+    "pdf_file": "datasheets/catalog/C2836442_RVT100UF35V67RV0034.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/6474cff3b0b3c8d59e4f2f2c7329e279.pdf?productCode=C2836442",
+    "status": "OK",
+    "stock": 410080
+  },
   "C2856818": {
     "brand": "XUNPU",
     "lcsc": "C2856818",
@@ -1531,6 +1663,55 @@
     "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/6190038b53d229a704c3c18f0d882475.pdf?productCode=C2856818",
     "status": "OK",
     "stock": 15105
+  },
+  "C2867268": {
+    "brand": "TI",
+    "lcsc": "C2867268",
+    "mpn": "OPA2197IDGKR",
+    "package": "VSSOP-8",
+    "params": {
+      "Common Mode Rejection Ratio(CMRR)": "120dB",
+      "Dual Supply": "-18V~-2.25V;2.25V~18V",
+      "Features": "EMI filtering/RF suppression",
+      "Gain Bandwidth Product": "10MHz",
+      "Ib - Input Bias Current": "5pA",
+      "Input Offset Current(Ios)": "2pA",
+      "Input Offset Voltage Drift(Vos TC)": "800nV/\u2103",
+      "Input Voltage Noise Density": "5.5nV/\u221aHz@1kHz",
+      "Number of Channels": "2",
+      "Operating Temperature": "-40\u2103~+125\u2103",
+      "Output Current": "65mA",
+      "Quiescent Current": "1mA",
+      "Rail to Rail": "Rail-to-Rail Input, Rail-to-Rail Output",
+      "Single Supply": "4.5V~36V",
+      "Slew Rate": "20V/us",
+      "Vos - Input Offset Voltage": "25uV"
+    },
+    "pdf_file": "datasheets/catalog/C2867268_OPA2197IDGKR.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/1c2b1562679cf1f790a9bdf33ce110c5.pdf?productCode=C2867268",
+    "status": "OK",
+    "stock": 1157
+  },
+  "C2906874": {
+    "brand": "FOJAN",
+    "lcsc": "C2906874",
+    "mpn": "FRC0402F5101TS",
+    "package": "0402",
+    "params": {
+      "Operating Temperature": "-55\u2103~+155\u2103",
+      "Power(Watts)": "62.5mW",
+      "Resistance": "5.1k\u03a9",
+      "Temperature Coefficient": "\u00b1100ppm/\u2103",
+      "Tolerance": "\u00b11%",
+      "Type": "Thick Film Resistor",
+      "Voltage Rating": "50V"
+    },
+    "pdf_file": "datasheets/catalog/C2906874_FRC0402F5101TS.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/10b101aabc31b8d52f24ab595abb1b9f.pdf?productCode=C2906874",
+    "status": "OK",
+    "stock": 10567000
   },
   "C29266": {
     "brand": "Samsung Electro-Mechanics",
@@ -1640,6 +1821,23 @@
     "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/02336ea48ea44ca18c72517dd3cb7b47.pdf?productCode=C32949",
     "status": "OK",
     "stock": 519700
+  },
+  "C380316": {
+    "brand": "CCTC",
+    "lcsc": "C380316",
+    "mpn": "TCC0603X5R106M100CT",
+    "package": "0603",
+    "params": {
+      "Capacitance": "10uF",
+      "Temperature Coefficient": "X5R",
+      "Tolerance": "\u00b120%",
+      "Voltage Rating": "10V"
+    },
+    "pdf_file": "datasheets/catalog/C380316_TCC0603X5R106M100CT.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/71a9f8eccc4da164324d4a716182c5e3.pdf?productCode=C380316",
+    "status": "OK",
+    "stock": 705050
   },
   "C42372555": {
     "brand": "hanxia",
@@ -2196,6 +2394,31 @@
   "C91275": {
     "lcsc": "C91275",
     "status": "NOT_IN_LCSC"
+  },
+  "C916372": {
+    "brand": "JSMSEMI",
+    "lcsc": "C916372",
+    "mpn": "MMBT2222A",
+    "package": "SOT-23",
+    "params": {
+      "Collector - Emitter Voltage VCEO": "20V",
+      "Configuration": "Standalone",
+      "Current - Collector Cutoff": "10nA",
+      "Current - Collector(Ic)": "350mA",
+      "DC Current Gain": "300",
+      "Emitter-Base Voltage VEBO": "6V",
+      "Number": "1 NPN",
+      "Operating Temperature": "-55\u2103~+150\u2103",
+      "Pd - Power Dissipation": "300mW",
+      "Transition frequency(fT)": "300MHz",
+      "Vce Saturation(VCE(sat))": "1V",
+      "type": "NPN"
+    },
+    "pdf_file": "datasheets/catalog/C916372_MMBT2222A.pdf",
+    "pdf_status": "OK",
+    "pdf_url": "https://datasheet.lcsc.com/datasheet/pdf/7e76791117f18673ac34573199b24168.pdf?productCode=C916372",
+    "status": "OK",
+    "stock": 263800
   },
   "C92498": {
     "brand": "TI",

@@ -200,7 +200,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C134544"
+		(property "LCSC" "C2836442"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -2275,6 +2275,17 @@
 				(font
 					(size 1 1)
 					(thickness 0.15)
+				)
+			)
+		)
+		(property "LCSC" "C131334"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "6d73cbc3-b2c5-4bac-b602-98978b84baa7")
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
@@ -11306,6 +11317,17 @@
 				(font
 					(size 1 1)
 					(thickness 0.15)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 0 0 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "13d20441-7a36-4511-85ef-c2fe2de1442c")
+			(effects
+				(font
+					(size 1.27 1.27)
 				)
 			)
 		)
