@@ -430,16 +430,14 @@ class TestPumpPinoutConsistency(unittest.TestCase):
             "PIN_PRESS_I2C_SDA": "PRESS_I2C_SDA",
             "PIN_PD_I2C_SCL": "PD_I2C_SCL",
             "PIN_PD_I2C_SDA": "PD_I2C_SDA",
-            "PIN_SBU_I2C_SCL": "SBU_I2C_SCL",
-            "PIN_SBU_I2C_SDA": "SBU_I2C_SDA",
+            "PIN_MR1_UART_TX": "MR1_UART_TX",
+            "PIN_MR1_UART_RX": "MR1_UART_RX",
             "PIN_PUMP1_STEP": "PUMP1_STEP",
             "PIN_PUMP1_DIR": "PUMP1_DIR",
             "PIN_PUMP2_STEP": "PUMP2_STEP",
             "PIN_PUMP2_DIR": "PUMP2_DIR",
             "PIN_PUMP_UART": "PUMP_UART",
             "PIN_ESTOP_TRIGGER": "ESTOP_TRIGGER_",
-            "PIN_MR1_PWR_EN": "MR1_PWR_EN",
-            "PIN_USB_SEL_PASS": "USB_SEL_PASS",
             "PIN_PD_ALERT": "PD_ALERT_",
             "PIN_PRESS_ALERT": "PRESS_ALERT_",
             "PIN_LED_FAULT": "LED_FAULT",
@@ -448,7 +446,7 @@ class TestPumpPinoutConsistency(unittest.TestCase):
             "PIN_LED_PD_READY": "LED_PD_READY",
             "PIN_LED_MR1_5V": "LED_MR1_5V",
         }
-        self.assertEqual(len(expected_fw_to_sch_net), 21)
+        self.assertEqual(len(expected_fw_to_sch_net), 19)
         self.assertEqual(set(self.direct_pins.keys()), set(expected_fw_to_sch_net.keys()))
 
         for fw_macro, expected_net in expected_fw_to_sch_net.items():
@@ -515,13 +513,13 @@ class TestPumpPinoutConsistency(unittest.TestCase):
             f"-DPIN_WIRE_SDA={self.direct_pins['PIN_PRESS_I2C_SDA']}",
         )
 
-        # 3 completely isolated I2C buses (6 distinct MCU pins)
+        # 2 isolated I2C buses + isolated MR1 UART (6 distinct MCU pins)
         press_bus = (self.direct_pins["PIN_PRESS_I2C_SCL"], self.direct_pins["PIN_PRESS_I2C_SDA"])
         pd_bus = (self.direct_pins["PIN_PD_I2C_SCL"], self.direct_pins["PIN_PD_I2C_SDA"])
-        sbu_bus = (self.direct_pins["PIN_SBU_I2C_SCL"], self.direct_pins["PIN_SBU_I2C_SDA"])
-        all_i2c_pins = list(press_bus + pd_bus + sbu_bus)
-        self.assertEqual(len(all_i2c_pins), 6)
-        self.assertEqual(len(set(all_i2c_pins)), 6)
+        uart_bus = (self.direct_pins["PIN_MR1_UART_TX"], self.direct_pins["PIN_MR1_UART_RX"])
+        all_comm_pins = list(press_bus + pd_bus + uart_bus)
+        self.assertEqual(len(all_comm_pins), 6)
+        self.assertEqual(len(set(all_comm_pins)), 6)
 
     def test_config_i2c_addresses_and_stusb4500_voltage_cap(self):
         self.assertEqual(self.config_ints.get("I2C_ADDR_ABP1_CIS"), 0x28)
@@ -554,7 +552,7 @@ class TestPumpPinoutConsistency(unittest.TestCase):
         self.assertRegex(main_src, r"Wire\.setSCL\s*\(\s*PIN_PRESS_I2C_SCL\s*\)")
         self.assertRegex(main_src, r"Wire\.setSDA\s*\(\s*PIN_PRESS_I2C_SDA\s*\)")
         self.assertRegex(main_src, r"SoftI2C\s+pdWire\s*\(\s*PIN_PD_I2C_SDA\s*,\s*PIN_PD_I2C_SCL\b")
-        self.assertRegex(main_src, r"TwoWire\s+sbuWire\s*\(\s*PIN_SBU_I2C_SDA\s*,\s*PIN_SBU_I2C_SCL\s*\)")
+        self.assertRegex(main_src, r"TwoWire\s+sbuWire\s*\(\s*PIN_PRESS_I2C_SDA\s*,\s*PIN_PRESS_I2C_SCL\s*\)")
 
         # Overvoltage interlock, renegotiation separation, and unconditional 250 ms polling
         self.assertIn("isOvervoltageContract()", main_src)

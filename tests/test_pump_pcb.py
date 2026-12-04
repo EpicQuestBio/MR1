@@ -136,25 +136,24 @@ class TestPumpControllerPCB(unittest.TestCase):
             self.assertAlmostEqual(fp["y"], my, places=2)
 
     def test_footprint_inventory_and_layers(self):
-        """Verify all 88 schematic components, 0 legacy refs, and 2 copper layers (F.Cu, B.Cu)."""
+        """Verify all 80 schematic components, 0 legacy refs, and 2 copper layers (F.Cu, B.Cu)."""
         expected_refs = (
-            [f"C{i}" for i in range(101, 114)]
+            [f"C{i}" for i in range(101, 114) if i != 111]
             + [f"C{i}" for i in range(201, 211)]
             + ["C301", "C302"]
             + [f"C{i}" for i in range(401, 406)]
-            + ["C501", "C502"]
+            + ["C501", "C502", "C503"]
             + [f"D{i}" for i in range(201, 206)]
             + ["FB201", "J201", "J401", "J402", "J6", "J7", "L101"]
             + ["MH1", "MH2", "MH3", "MH4", "MOD401", "MOD402", "Q101"]
-            + [f"R{i}" for i in range(101, 112)]
+            + [f"R{i}" for i in range(101, 111)]
             + [f"R{i}" for i in range(201, 207)]
             + ["R301", "R302"]
             + ["R401", "R402"]
-            + [f"R{i}" for i in range(501, 506)]
-            + ["U101", "U102", "U103", "U104", "U11", "U301", "U302", "U501", "U502", "U503", "Y201"]
+            + ["U101", "U102", "U104", "U11", "U301", "U302", "U501", "U502", "Y201"]
         )
-        self.assertEqual(len(expected_refs), 88)
-        self.assertEqual(len(self.footprint_list), 88, "PCB must contain exactly 88 footprints (84 BOM + 4 MH)")
+        self.assertEqual(len(expected_refs), 80)
+        self.assertEqual(len(self.footprint_list), 80, "PCB must contain exactly 80 footprints (76 BOM + 4 MH)")
         self.assertEqual(set(self.footprints.keys()), set(expected_refs))
 
         for legacy_ref in ("U1_MCU", "U5_REG", "J1_HOST", "J2_MR1", "J_PUMP1", "J_PUMP2", "U9_SENS1", "U10_SENS2", "C1_MCU", "R1_PU", "Y1_HSE"):
@@ -188,8 +187,8 @@ class TestPumpControllerPCB(unittest.TestCase):
         self.assertTrue(u11["pads"]["46"].endswith("BOOT0"))
         self.assertTrue(u11["pads"]["38"].endswith("PRESS_I2C_SCL"))
         self.assertTrue(u11["pads"]["47"].endswith("PRESS_I2C_SDA"))
-        self.assertTrue(u11["pads"]["30"].endswith("SBU_I2C_SCL"))
-        self.assertTrue(u11["pads"]["43"].endswith("SBU_I2C_SDA"))
+        self.assertTrue(u11["pads"]["30"].endswith("MR1_UART_TX"))
+        self.assertTrue(u11["pads"]["15"].endswith("MR1_UART_RX"))
         self.assertTrue(u11["pads"]["22"].endswith("PD_I2C_SCL"))
         self.assertTrue(u11["pads"]["24"].endswith("PD_I2C_SDA"))
 
@@ -200,7 +199,7 @@ class TestPumpControllerPCB(unittest.TestCase):
         self.assertIn("FB201", self.footprints)
         self.assertEqual(self.footprints["J201"]["lib_id"], "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical")
 
-        for r_ref in ["R301", "R302", "R103", "R109", "R504", "R505", "R201", "R202", "R203", "R204", "R205", "R206"]:
+        for r_ref in ["R301", "R302", "R103", "R109", "R201", "R202", "R203", "R204", "R205", "R206"]:
             self.assertIn(r_ref, self.footprints, f"{r_ref} must be present")
         for d_ref in ["D201", "D202", "D203", "D204", "D205"]:
             self.assertEqual(self.footprints[d_ref]["lib_id"], "LED_SMD:LED_0603_1608Metric")
@@ -208,18 +207,21 @@ class TestPumpControllerPCB(unittest.TestCase):
         self.assertEqual(self.footprints["Y201"]["lib_id"], "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm")
         self.assertEqual(self.footprints["U101"]["lib_id"], "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm")
         self.assertEqual(self.footprints["U102"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-6")
-        self.assertEqual(self.footprints["U103"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-6")
+        self.assertNotIn("U103", self.footprints)
         self.assertEqual(self.footprints["U104"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-5")
         self.assertEqual(self.footprints["L101"]["lib_id"], "Inductor_SMD:L_Bourns_SRP7028A_7.3x6.6mm")
         self.assertEqual(self.footprints["Q101"]["lib_id"], "Package_TO_SOT_SMD:SOT-23")
 
     def test_peripheral_interfaces_and_headers(self):
-        """Verify dual USB-C, motor drivers/headers, pressure sensors, and USB mux/ESD protection."""
-        for j_ref, expected_x in [("J7", 87.975), ("J6", 117.975)]:
-            fp = self.footprints[j_ref]
-            self.assertEqual(fp["lib_id"], "Connector_USB:USB_C_Receptacle_GCT_USB4085")
-            self.assertAlmostEqual(fp["x"], expected_x, places=2)
-            self.assertLess(fp["y"], 68.0)
+        """Verify USB-C host/PD, isolated UART header J6, motor drivers/headers, and pressure sensors."""
+        j7 = self.footprints["J7"]
+        self.assertEqual(j7["lib_id"], "Connector_USB:USB_C_Receptacle_GCT_USB4085")
+        self.assertAlmostEqual(j7["x"], 87.975, places=2)
+        self.assertLess(j7["y"], 68.0)
+
+        j6 = self.footprints["J6"]
+        self.assertEqual(j6["lib_id"], "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical")
+        self.assertLess(j6["y"], 68.0)
 
         self.assertEqual(self.footprints["J401"]["lib_id"], "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical")
         self.assertEqual(self.footprints["J402"]["lib_id"], "Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical")
@@ -231,9 +233,9 @@ class TestPumpControllerPCB(unittest.TestCase):
         self.assertGreater(self.footprints["U301"]["x"], 120.0)
         self.assertGreater(self.footprints["U302"]["x"], 130.0)
 
-        self.assertEqual(self.footprints["U501"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-6")
+        self.assertEqual(self.footprints["U501"]["lib_id"], "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm")
         self.assertEqual(self.footprints["U502"]["lib_id"], "Package_TO_SOT_SMD:SOT-23-6")
-        self.assertEqual(self.footprints["U503"]["lib_id"], "Package_SO:TSSOP-10_3x3mm_P0.5mm")
+        self.assertNotIn("U503", self.footprints)
 
     def test_hierarchical_nets_and_filled_zones(self):
         """Verify filled GND copper zones exist on F.Cu and B.Cu."""

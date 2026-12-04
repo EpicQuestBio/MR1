@@ -32,6 +32,7 @@ IGNORE_DIRS = {
     ".hypothesis",
     "build",
     "exports",
+    "releases",
     "output",
     ".pio",
     "openscad-legacy/libraries/BOSL2",

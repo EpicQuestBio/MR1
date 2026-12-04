@@ -450,16 +450,6 @@
 	)
 	(wire
 		(pts
-			(xy 128.27 67.31) (xy 133.35 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0b11a448-2741-421f-a8ff-aff105cf847f")
-	)
-	(wire
-		(pts
 			(xy 146.05 72.39) (xy 153.67 72.39)
 		)
 		(stroke
@@ -680,16 +670,6 @@
 	)
 	(wire
 		(pts
-			(xy 135.89 95.25) (xy 148.59 95.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3a9890d0-5704-4027-b7b2-9149fe099419")
-	)
-	(wire
-		(pts
 			(xy 237.49 62.23) (xy 255.27 62.23)
 		)
 		(stroke
@@ -850,16 +830,6 @@
 	)
 	(wire
 		(pts
-			(xy 41.91 138.43) (xy 62.23 138.43)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6e41ffe4-02ef-405c-aea0-51a6614cb5a3")
-	)
-	(wire
-		(pts
 			(xy 128.27 87.63) (xy 135.89 87.63)
 		)
 		(stroke
@@ -950,16 +920,6 @@
 	)
 	(wire
 		(pts
-			(xy 148.59 77.47) (xy 153.67 77.47)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9937f973-2946-4c70-ae08-ecb848b2f655")
-	)
-	(wire
-		(pts
 			(xy 135.89 39.37) (xy 247.65 39.37)
 		)
 		(stroke
@@ -1030,16 +990,6 @@
 	)
 	(wire
 		(pts
-			(xy 128.27 133.35) (xy 135.89 133.35)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a7d38f78-5043-4a27-800b-733bfca9ecaf")
-	)
-	(wire
-		(pts
 			(xy 128.27 148.59) (xy 143.51 148.59)
 		)
 		(stroke
@@ -1080,16 +1030,6 @@
 	)
 	(wire
 		(pts
-			(xy 135.89 97.79) (xy 153.67 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "aa86dd2a-edf0-47e0-8b07-81ba10601587")
-	)
-	(wire
-		(pts
 			(xy 138.43 72.39) (xy 138.43 44.45)
 		)
 		(stroke
@@ -1097,16 +1037,6 @@
 			(type default)
 		)
 		(uuid "aba565da-2495-4a9a-a9d6-57279d40536f")
-	)
-	(wire
-		(pts
-			(xy 148.59 95.25) (xy 148.59 77.47)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "af996319-6ed6-45c1-a25f-46ac3f6065dd")
 	)
 	(wire
 		(pts
@@ -1127,16 +1057,6 @@
 			(type default)
 		)
 		(uuid "ba7b3e6f-cab2-425e-ae5e-b10491966d5f")
-	)
-	(wire
-		(pts
-			(xy 133.35 67.31) (xy 133.35 113.03)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bcdf9043-860f-4fd8-bb25-be6ff31eaf74")
 	)
 	(wire
 		(pts
@@ -1167,26 +1087,6 @@
 			(type default)
 		)
 		(uuid "c252219d-3aec-4ddb-96ad-b31dd33dc690")
-	)
-	(wire
-		(pts
-			(xy 41.91 113.03) (xy 41.91 138.43)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c3ef6cb4-1931-4143-a620-ad884b2a583b")
-	)
-	(wire
-		(pts
-			(xy 133.35 113.03) (xy 41.91 113.03)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c50429f3-4d0a-4338-ad2f-d6c28256a6a4")
 	)
 	(wire
 		(pts
@@ -1360,16 +1260,6 @@
 	)
 	(wire
 		(pts
-			(xy 135.89 133.35) (xy 135.89 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f30d897c-2c6f-4814-b3da-4dff1f79af5d")
-	)
-	(wire
-		(pts
 			(xy 34.29 158.75) (xy 62.23 158.75)
 		)
 		(stroke
@@ -1377,26 +1267,6 @@
 			(type default)
 		)
 		(uuid "f32f5b5a-cecf-40fc-b958-71828a31bcbc")
-	)
-	(wire
-		(pts
-			(xy 128.27 92.71) (xy 135.89 92.71)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f9a8e0c5-3c86-4fe5-96f5-c4da897cb2d2")
-	)
-	(wire
-		(pts
-			(xy 135.89 92.71) (xy 135.89 95.25)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fa3a5ab1-e592-4b96-a525-f6ef04dfd3c7")
 	)
 	(symbol
 		(lib_id "Mechanical:MountingHole_Pad")
@@ -2080,16 +1950,6 @@
 				(justify right)
 			)
 		)
-		(pin "+5V_MR1_CLEAN" output
-			(at 128.27 67.31 0)
-			(uuid "a1010001-0000-4000-8000-000000000003")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
 		(pin "+3V3" output
 			(at 128.27 72.39 0)
 			(uuid "a1010001-0000-4000-8000-000000000004")
@@ -2143,16 +2003,6 @@
 		(pin "PD_ALERT_" output
 			(at 128.27 87.63 0)
 			(uuid "a1010001-0000-4000-8000-000000000009")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "MR1_PWR_EN" input
-			(at 128.27 92.71 0)
-			(uuid "a1010001-0000-4000-8000-000000000010")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2256,16 +2106,6 @@
 				(justify left)
 			)
 		)
-		(pin "MR1_PWR_EN" output
-			(at 153.67 77.47 180)
-			(uuid "a2010001-0000-4000-8000-000000000005")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
 		(pin "PRESS_I2C_SCL" output
 			(at 229.87 57.15 0)
 			(uuid "a2010001-0000-4000-8000-000000000006")
@@ -2356,7 +2196,7 @@
 				(justify right)
 			)
 		)
-		(pin "SBU_I2C_SCL" bidirectional
+		(pin "MR1_UART_TX" bidirectional
 			(at 153.67 87.63 180)
 			(uuid "a2010001-0000-4000-8000-000000000015")
 			(effects
@@ -2366,19 +2206,9 @@
 				(justify left)
 			)
 		)
-		(pin "SBU_I2C_SDA" bidirectional
+		(pin "MR1_UART_RX" bidirectional
 			(at 153.67 92.71 180)
 			(uuid "a2010001-0000-4000-8000-000000000016")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(pin "USB_SEL_PASS" output
-			(at 153.67 97.79 180)
-			(uuid "a2010001-0000-4000-8000-000000000017")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2674,16 +2504,6 @@
 				(justify left)
 			)
 		)
-		(pin "+5V_MR1_CLEAN" input
-			(at 62.23 138.43 180)
-			(uuid "a5010001-0000-4000-8000-000000000002")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
 		(pin "+3V3" input
 			(at 62.23 143.51 180)
 			(uuid "a5010001-0000-4000-8000-000000000003")
@@ -2724,17 +2544,7 @@
 				(justify left)
 			)
 		)
-		(pin "USB_SEL_PASS" input
-			(at 128.27 133.35 0)
-			(uuid "a5010001-0000-4000-8000-000000000006")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(pin "SBU_I2C_SCL" bidirectional
+		(pin "MR1_UART_TX" bidirectional
 			(at 128.27 138.43 0)
 			(uuid "a5010001-0000-4000-8000-000000000007")
 			(effects
@@ -2744,7 +2554,7 @@
 				(justify right)
 			)
 		)
-		(pin "SBU_I2C_SDA" bidirectional
+		(pin "MR1_UART_RX" bidirectional
 			(at 128.27 143.51 0)
 			(uuid "a5010001-0000-4000-8000-000000000008")
 			(effects

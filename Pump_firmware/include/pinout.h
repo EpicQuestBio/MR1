@@ -28,10 +28,9 @@
 #define PIN_PD_I2C_SCL          PB10    // SW-I2C SCL (4.7k pull-up R103)
 #define PIN_PD_I2C_SDA          PB11    // SW-I2C SDA (4.7k pull-up R109)
 
-// SBU_I2C (HW I2C3 Slave @ 0x38): USB-C SBU1/SBU2 Inter-Board Link to MR1
-// Note: PA2/PA3 are no_connect in Pump/MCU_STM32.kicad_sch; USB CDC uses PA11/PA12.
-#define PIN_SBU_I2C_SCL         PA8     // HW I2C3_SCL (AF2) -> J6.A8 (SBU1)
-#define PIN_SBU_I2C_SDA         PB5     // HW I2C3_SDA (AF8) -> J6.B8 (SBU2)
+// Galvanically Isolated UART Link to MR1 J22 (via U501 ISO7721DR & J6 JST-PH)
+#define PIN_MR1_UART_TX         PA8     // U11.30 -> U501.3 (INB) -> J6.2 (MR1_RX / GPIO33)
+#define PIN_MR1_UART_RX         PA7     // U11.15 <- U501.2 (OUTA) <- J6.3 (MR1_TX / GPIO47)
 
 // =============================================================================
 // Motor Drivers (Modular StepStick / TMC2209 / TMC5160 / Pololu)
@@ -52,12 +51,6 @@
 // Driver ~SLEEP / Hardware ESTOP Line (U12.7 & U401.7, 2x 100k internal pulldowns)
 // Configured as OUTPUT HIGH in normal operation; driven LOW only when entering sleep.
 #define PIN_ESTOP_TRIGGER       PB0
-
-// =============================================================================
-// Power Management & Multiplexer Control
-// =============================================================================
-#define PIN_MR1_PWR_EN          PA4     // U103 TPS22917DBV ON (active HIGH for +5V_MR1_CLEAN)
-#define PIN_USB_SEL_PASS        PA5     // U503 TS3USB30EDGSR S (HIGH=J6 MR1 pass-through, LOW=MCU PA11/PA12)
 
 // External Alert / Data-Ready Lines
 #define PIN_PD_ALERT            PB1     // U101 STUSB4500 ALERT (open-drain active LOW, 10k R102)

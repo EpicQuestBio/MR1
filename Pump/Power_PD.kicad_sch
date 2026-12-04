@@ -11,7 +11,7 @@
 		(company "MR1 Open Source Project")
 		(comment 1 "STUSB4500 autonomous USB-PD Sink (negotiates 9V/12V/15V/20V)")
 		(comment 2 "Synchronous Buck Converter (36V/3A) stepping down to clean +5V")
-		(comment 3 "Filtered +5V_MR1_CLEAN output rail to MR1 Nanopore Reader via USB-C")
+		(comment 3 "Clean +5V_BUCK and +3V3_LDO power rails for Pump MCU, drivers, and sensors")
 		(comment 4 "Low-noise 3.3V LDO for STM32, pressure sensors, and I2C peripherals")
 	)
 	(lib_symbols
@@ -2290,16 +2290,6 @@
 	)
 	(wire
 		(pts
-			(xy 231.14 200.66) (xy 229.87 200.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "093637e5-ae6b-442d-8e6e-aba1134e9b7b")
-	)
-	(wire
-		(pts
 			(xy 106.68 205.74) (xy 111.76 205.74)
 		)
 		(stroke
@@ -2490,16 +2480,6 @@
 	)
 	(wire
 		(pts
-			(xy 241.3 210.82) (xy 241.3 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3c4bad39-1a22-41cf-81e7-1bf4dd0702b4")
-	)
-	(wire
-		(pts
 			(xy 104.14 86.36) (xy 104.14 88.9)
 		)
 		(stroke
@@ -2537,16 +2517,6 @@
 			(type default)
 		)
 		(uuid "40dc9729-070a-4ada-a42f-39bf2f4a874c")
-	)
-	(wire
-		(pts
-			(xy 231.14 203.2) (xy 229.87 203.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "473e7a28-8d28-4a36-979f-c024a14d88be")
 	)
 	(wire
 		(pts
@@ -2640,16 +2610,6 @@
 	)
 	(wire
 		(pts
-			(xy 251.46 200.66) (xy 266.7 200.66)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "65f6d53c-bbd0-4e07-8f9a-327801530c94")
-	)
-	(wire
-		(pts
 			(xy 106.68 193.04) (xy 113.03 193.04)
 		)
 		(stroke
@@ -2690,16 +2650,6 @@
 	)
 	(wire
 		(pts
-			(xy 251.46 205.74) (xy 261.62 205.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6a6890d6-ee87-4f6c-bdaa-c75f8c34afc3")
-	)
-	(wire
-		(pts
 			(xy 166.37 120.65) (xy 166.37 118.11)
 		)
 		(stroke
@@ -2707,16 +2657,6 @@
 			(type default)
 		)
 		(uuid "6ab25b7a-1bcc-43e5-a38a-1499c635ab63")
-	)
-	(wire
-		(pts
-			(xy 231.14 205.74) (xy 227.33 205.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6b61defd-ce8c-4b33-8da2-11e102c2cccb")
 	)
 	(wire
 		(pts
@@ -2870,16 +2810,6 @@
 	)
 	(wire
 		(pts
-			(xy 200.66 223.52) (xy 200.66 220.98)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a63fb5c7-e889-44ec-982f-19a5488ff42f")
-	)
-	(wire
-		(pts
 			(xy 176.53 209.55) (xy 176.53 212.09)
 		)
 		(stroke
@@ -3020,16 +2950,6 @@
 	)
 	(wire
 		(pts
-			(xy 261.62 213.36) (xy 266.7 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cd6aa26d-a08f-4ce6-b3fa-a487b787ec0c")
-	)
-	(wire
-		(pts
 			(xy 294.64 223.52) (xy 294.64 220.98)
 		)
 		(stroke
@@ -3160,26 +3080,6 @@
 	)
 	(wire
 		(pts
-			(xy 200.66 231.14) (xy 200.66 233.68)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fc80c6a7-c15a-4e80-885a-32f63d9282f2")
-	)
-	(wire
-		(pts
-			(xy 266.7 200.66) (xy 266.7 213.36)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "fdd02408-793b-4db7-9acb-235c2ea11d1e")
-	)
-	(wire
-		(pts
 			(xy 120.65 193.04) (xy 120.65 203.2)
 		)
 		(stroke
@@ -3278,16 +3178,6 @@
 		)
 		(uuid "1eac06df-77d1-4947-a94d-8fb6de494a8b")
 	)
-	(label "TPS_CT"
-		(at 200.66 233.68 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "22f96c69-c4fd-4e8d-aa7a-1cc16926cb25")
-	)
 	(label "+VBUS_PD"
 		(at 55.88 152.4 0)
 		(effects
@@ -3368,26 +3258,6 @@
 		)
 		(uuid "88e2f152-2ba2-49fa-affc-477be5edcfd0")
 	)
-	(label "TPS_CT"
-		(at 229.87 203.2 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "8f0652d4-4aa3-4ffb-9f24-272035446331")
-	)
-	(label "+5V_BUCK"
-		(at 200.66 220.98 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "9ae5be16-faa9-43cd-92fa-9242a036dc85")
-	)
 	(label "+5V_BUCK"
 		(at 299.72 200.66 180)
 		(effects
@@ -3457,16 +3327,6 @@
 			(justify left bottom)
 		)
 		(uuid "d4bdeb00-7fbc-4b43-9579-bd32312022f5")
-	)
-	(label "+5V_BUCK"
-		(at 229.87 200.66 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "d626fff1-8e60-407c-96c4-59f0ac59b5cd")
 	)
 	(label "VMOTOR"
 		(at 163.83 93.98 0)
@@ -3588,17 +3448,6 @@
 		)
 		(uuid "ffce5497-34b0-44c7-acdc-090bb53c33c8")
 	)
-	(hierarchical_label "+5V_MR1_CLEAN"
-		(shape output)
-		(at 266.7 200.66 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "253eec80-239e-44f2-94ac-e55aa3228dbf")
-	)
 	(hierarchical_label "+3V3"
 		(shape output)
 		(at 325.12 200.66 0)
@@ -3620,17 +3469,6 @@
 			(justify right)
 		)
 		(uuid "7586aef7-9621-4b46-9747-e0e8c2bd030e")
-	)
-	(hierarchical_label "MR1_PWR_EN"
-		(shape input)
-		(at 227.33 205.74 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "761b97e6-2d15-4dbe-be26-4f4b603ed0d8")
 	)
 	(hierarchical_label "+VBUS_PD"
 		(shape output)
@@ -4122,132 +3960,6 @@
 			(project "Pump"
 				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
 					(reference "C104")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Power_Management:TPS22917DBV")
-		(at 241.3 203.2 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "0e30e080-7926-4862-a9fd-994b6c6a37fd")
-		(property "Reference" "U103"
-			(at 245.364 210.312 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "TPS22917DBV"
-			(at 233.68 196.85 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "http://www.ti.com/lit/ds/symlink/tps22917.pdf"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "1V to 5.5V, 2A, 80mΩ Ultra-Low Leakage Load Switch, SOT23-6"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MR1_Role" "MR1 +5V load switch (TPS22916 is not in the KiCad lib)"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C2681320"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "TPS22917DBVR"
-			(at 241.3 203.2 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ce4ee311-d678-4785-93a8-2cbb6b3f6180")
-		)
-		(pin "2"
-			(uuid "db621d0c-3a0a-4f45-9264-edeaa3523e80")
-		)
-		(pin "3"
-			(uuid "73944c21-12d0-4094-aa23-4fc88f3eafba")
-		)
-		(pin "4"
-			(uuid "78a2899d-3b5e-405a-8ec9-3482ad5b35d3")
-		)
-		(pin "5"
-			(uuid "e33033ed-1c0f-47e5-bb66-da8c0aa328f0")
-		)
-		(pin "6"
-			(uuid "898d7d99-afe6-470f-ae14-f2c9bd9a934e")
-		)
-		(instances
-			(project "Pump"
-				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
-					(reference "U103")
 					(unit 1)
 				)
 			)
@@ -6706,82 +6418,6 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 241.3 213.36 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "72de9ab9-d99b-4cf8-971e-c0de61f83f19")
-		(property "Reference" "#PWR0021"
-			(at 241.3 207.01 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 241.3 217.424 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 241.3 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 241.3 213.36 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 241.3 213.36 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "e3f2b76b-5835-4a1a-a339-b31583267df4")
-		)
-		(instances
-			(project "Pump"
-				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
-					(reference "#PWR0021")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
 		(at 40.64 152.4 0)
 		(unit 1)
 		(body_style 1)
@@ -7203,120 +6839,6 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 261.62 209.55 180)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "7924ef6c-05d2-406b-a009-a0bdbe0c3b00")
-		(property "Reference" "R111"
-			(at 259.08 210.82 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1k"
-			(at 259.08 208.28 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor"
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MR1_Role" "TPS22917 QOD (pin 5) to VOUT (+5V_MR1_CLEAN) discharge resistor"
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C11702"
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "0402WGF1001TCE"
-			(at 261.62 209.55 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "7ec6f10c-bede-4482-9c38-3ea483372112")
-		)
-		(pin "2"
-			(uuid "fb5eeb42-c54e-444b-b106-d8863ccd103a")
-		)
-		(instances
-			(project "Pump"
-				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
-					(reference "R111")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R")
 		(at 72.39 48.26 0)
 		(unit 1)
 		(body_style 1)
@@ -7691,120 +7213,6 @@
 			(project "Pump"
 				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
 					(reference "#PWR0015")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:C")
-		(at 200.66 227.33 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8abe5b64-a27b-4d0e-8783-f7d895facd0a")
-		(property "Reference" "C111"
-			(at 203.2 226.06 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1nF"
-			(at 203.2 228.6 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor"
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MR1_Role" "TPS22917 CT slew-rate cap (sets soft-start)"
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C1523"
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "0402B102K500NT"
-			(at 200.66 227.33 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6f344bbd-1f77-4f88-942b-d477a28cb263")
-		)
-		(pin "2"
-			(uuid "352bb7e1-3057-46b2-943f-8cac707b8fa8")
-		)
-		(instances
-			(project "Pump"
-				(path "/cc93d521-16a7-4cfb-bf6e-12e26615f249/a1000001-0001-4000-8000-000000000001"
-					(reference "C111")
 					(unit 1)
 				)
 			)

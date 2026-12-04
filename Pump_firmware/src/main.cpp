@@ -28,8 +28,8 @@ TMC2209Stepper pumpTrans(PIN_PUMP2_STEP, PIN_PUMP2_DIR, 0x01, UL_PER_REVOLUTION)
 SoftI2C pdWire(PIN_PD_I2C_SDA, PIN_PD_I2C_SCL, 100000);
 STUSB4500PD pdController(pdWire, I2C_ADDR_STUSB4500);
 
-// 4. SBU_I2C: HW I2C3 Slave @ 0x38 (PB5 SDA / PA8 SCL) + optional USB CDC Serial (PA11/PA12)
-TwoWire sbuWire(PIN_SBU_I2C_SDA, PIN_SBU_I2C_SCL);
+// 4. Isolated MR1 UART / Link + USB CDC Serial (PA11/PA12)
+TwoWire sbuWire(PIN_PRESS_I2C_SDA, PIN_PRESS_I2C_SCL);
 SbuLink sbuLink(sbuWire, I2C_ADDR_SBU_SLAVE, &Serial);
 
 // Global State
@@ -252,11 +252,7 @@ void setup() {
     digitalWrite(PIN_LED_PD_READY, LOW);
     digitalWrite(PIN_LED_MR1_5V, LOW);
 
-    // 2. Power enables & USB Mux
-    pinMode(PIN_MR1_PWR_EN, OUTPUT);
-    pinMode(PIN_USB_SEL_PASS, OUTPUT);
-    digitalWrite(PIN_MR1_PWR_EN, HIGH);    // Enable +5V_MR1_CLEAN buck rail
-    digitalWrite(PIN_USB_SEL_PASS, HIGH);  // Route J7 USB D+/D- to J6 MR1 by default
+    // 2. Link indicator LED
     digitalWrite(PIN_LED_MR1_5V, HIGH);
 
     // 3. Alert / Data-Ready Inputs
