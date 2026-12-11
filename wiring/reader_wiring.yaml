@@ -89,9 +89,9 @@ connectors:
   J_MR1_FPC_14PIN:
     type: FPC Connector (14-Pin / 0.5mm Pitch Horizontal)
     subtype: female
-    manufacturer: Amphenol
-    mpn: F32R-1A7x1-11014
-    notes: MR1 Motherboard Cartridge Interface Header (J7)
+    manufacturer: XUNPU
+    mpn: FPC-05F-14PH15
+    notes: MR1 Motherboard Cartridge Interface Header (J7, LCSC C2856818)
     pinlabels: [+3V3, GND, ADC_CLK, ADC_SDO, ROUTE_SEL, ADC_EN, ADC_SDI, GND, GNDA, VDDA, GNDA, VSSA, GNDA, PORE_BIAS]
 
   # ---------------------------------------------------------------------------
@@ -150,12 +150,14 @@ cables:
     notes: 4-conductor twisted ribbon motor cable for Trans stepper (J402 to M2)
 
   W_FPC_AMP:
-    type: FPC Flat Flexible Cable (14-Conductor / 0.5mm Pitch)
+    type: FPC Flat Flexible Cable (14-Conductor / 0.5mm Pitch / Type B)
+    manufacturer: SHOU HAN
+    mpn: FFC-0.5-14P-150mm-B
     gauge: 32 AWG
-    length: 0.06 m
+    length: 0.15 m
     shield: true
     colors: [RD, BK, WH, BU, YE, GN, OG, BK, GY, VT, GY, BN, GY, PK]
-    notes: 14-pin shielded flex cable from MR1 Motherboard J7 to Cartridge Amplifier J7
+    notes: 14-pin 0.5mm pitch Type B (opposite-side contacts) FFC, 150mm, routed via lid channel (Y=-27.5mm) with U-bend + 180-deg axial twist from MR1 J7 (F.Cu +Z) to flipped Amplifier J7 (F.Cu -Z)
 
   W_COAX_POGO:
     gauge: 30 AWG

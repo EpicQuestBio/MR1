@@ -5,6 +5,146 @@
 	(uuid "3ac6b428-fee7-4ead-93a1-e11b74bfae15")
 	(paper "A4")
 	(lib_symbols
+		(symbol "Connector:Conn_01x01_Pin"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x01_Pin"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x01, script generated"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x01_Pin_1_1"
+				(rectangle
+					(start 0.8636 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0) (xy 0.8636 0)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Connector_Generic_MountingPin:Conn_01x14_MountingPin"
 			(pin_names
 				(offset 1.016)
@@ -1635,7 +1775,7 @@
 	)
 	(text " RF-damping capacitor"
 		(exclude_from_sim no)
-		(at 130.048 133.096 0)
+		(at 142.748 122.936 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -1662,6 +1802,10 @@
 			)
 		)
 		(uuid "fe95d4c6-2ed7-4719-830c-a9d047859b6b")
+	)
+	(no_connect
+		(at 53.34 87.63)
+		(uuid "a592f795-b0ca-4e35-88fd-3b4a8ed4c556")
 	)
 	(polyline
 		(pts
@@ -1725,7 +1869,7 @@
 	)
 	(wire
 		(pts
-			(xy 110.49 124.46) (xy 116.84 124.46)
+			(xy 123.19 114.3) (xy 129.54 114.3)
 		)
 		(stroke
 			(width 0)
@@ -1735,7 +1879,7 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 124.46) (xy 130.81 124.46)
+			(xy 134.62 114.3) (xy 143.51 114.3)
 		)
 		(stroke
 			(width 0)
@@ -3461,17 +3605,7 @@
 		)
 	)
 	(label "SHIELD"
-		(at 53.34 87.63 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "81c250dc-a16e-4ea9-99ee-ce3643b02d41")
-	)
-	(label "SHIELD"
-		(at 130.81 124.46 180)
+		(at 143.51 114.3 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -4522,7 +4656,7 @@
 	)
 	(symbol
 		(lib_id "power:GNDA")
-		(at 110.49 132.08 0)
+		(at 123.19 121.92 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -4533,7 +4667,7 @@
 		(fields_autoplaced yes)
 		(uuid "4634ce84-5fec-4e6f-b84a-10e370406ccf")
 		(property "Reference" "#PWR0118"
-			(at 110.49 138.43 0)
+			(at 123.19 128.27 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4544,7 +4678,7 @@
 			)
 		)
 		(property "Value" "GNDA"
-			(at 110.49 137.795 0)
+			(at 123.19 127.635 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -4554,7 +4688,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 110.49 132.08 0)
+			(at 123.19 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4565,7 +4699,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 110.49 132.08 0)
+			(at 123.19 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4576,7 +4710,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GNDA\" , analog ground"
-			(at 110.49 132.08 0)
+			(at 123.19 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4632,7 +4766,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_FFC-FPC:Amphenol_F32R-1A7x1-11014_1x14-1MP_P0.5mm_Horizontal"
+		(property "Footprint" "footprints:XUNPU_FPC-05F-14PH15_1x14_P0.5mm_Horizontal"
 			(at 53.34 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -4665,7 +4799,7 @@
 				)
 			)
 		)
-		(property "LCSC" ""
+		(property "LCSC" "C2856818"
 			(at 53.34 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -4990,7 +5124,7 @@
 	)
 	(symbol
 		(lib_id "Device:NetTie_2")
-		(at 119.38 124.46 0)
+		(at 132.08 114.3 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5001,7 +5135,7 @@
 		(fields_autoplaced yes)
 		(uuid "6186deed-fcd7-4500-b898-1311b2c4d4c9")
 		(property "Reference" "NT4"
-			(at 119.38 119.38 0)
+			(at 132.08 109.22 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5011,7 +5145,7 @@
 			)
 		)
 		(property "Value" "NetTie_2"
-			(at 119.38 121.92 0)
+			(at 132.08 111.76 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5021,7 +5155,7 @@
 			)
 		)
 		(property "Footprint" "NetTie:NetTie-2_SMD_Pad0.5mm"
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5032,7 +5166,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5043,7 +5177,7 @@
 			)
 		)
 		(property "Description" "Net tie, 2 pins"
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5054,7 +5188,7 @@
 			)
 		)
 		(property "Sim.Device" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5065,7 +5199,7 @@
 			)
 		)
 		(property "Sim.Pins" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5076,7 +5210,7 @@
 			)
 		)
 		(property "Distributor 2" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5087,7 +5221,7 @@
 			)
 		)
 		(property "Quantity" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5098,7 +5232,7 @@
 			)
 		)
 		(property "PARTREV" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5109,7 +5243,7 @@
 			)
 		)
 		(property "ALT_Part_Number" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5120,7 +5254,7 @@
 			)
 		)
 		(property "Cost" ""
-			(at 119.38 124.46 0)
+			(at 132.08 114.3 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5617,6 +5751,82 @@
 		)
 	)
 	(symbol
+		(lib_id "Connector:Conn_01x01_Pin")
+		(at 148.59 114.3 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "94cd5734-d0a4-4b6b-9961-cc5c4d2149c7")
+		(property "Reference" "J1"
+			(at 147.955 109.22 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Conn_01x01_Pin"
+			(at 156.972 113.792 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_4.0x4.0mm"
+			(at 148.59 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 148.59 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Generic connector, single row, 01x01, script generated"
+			(at 148.59 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a531bd9b-7eb1-4b68-904d-516bbf62900d")
+		)
+		(instances
+			(project "MR1"
+				(path "/0fac162c-ca5e-4358-934a-30718aa12176/38d1a3ed-811f-4f3b-80a2-5ae77b649a51"
+					(reference "J1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:VSSA")
 		(at 48.26 77.47 90)
 		(unit 1)
@@ -5850,7 +6060,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 110.49 128.27 0)
+		(at 123.19 118.11 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -5860,7 +6070,7 @@
 		(dnp no)
 		(uuid "c36ca340-8a3f-41d4-9df4-16ce4b979172")
 		(property "Reference" "C39"
-			(at 113.411 127.1016 0)
+			(at 126.111 116.9416 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5871,7 +6081,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 113.411 129.413 0)
+			(at 126.111 119.253 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5882,7 +6092,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 111.4552 132.08 0)
+			(at 124.1552 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5893,7 +6103,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 110.49 128.27 0)
+			(at 123.19 118.11 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5904,7 +6114,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 110.49 128.27 0)
+			(at 123.19 118.11 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -5914,7 +6124,7 @@
 			)
 		)
 		(property "LCSC" "C1525"
-			(at 111.4552 132.08 0)
+			(at 124.1552 121.92 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5925,7 +6135,7 @@
 			)
 		)
 		(property "Mouser PN" ""
-			(at 110.49 128.27 0)
+			(at 123.19 118.11 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

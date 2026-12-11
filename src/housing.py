@@ -229,10 +229,15 @@ def Housing_Case_Reader():
                     Cylinder(radius=6.0/2.0, height=standoff_h, mode=Mode.ADD)
                     Cylinder(radius=(2.5 - TOLERANCE)/2.0, height=standoff_h + 2.0, mode=Mode.SUBTRACT)
 
-        # Back Wall Connectivity (USB-C cutout for Main Reader PCB)
-        usb_z = -case_h/2.0 + WALL + standoff_h + 1.0
-        with Locations((USB_OFFSET_X, BASE_L/2.0 + WALL - inset_depth, usb_z)):
-            Box(12, WALL*10, 6, mode=Mode.SUBTRACT)
+        # Back Wall Connectivity (USB-C cutout + plug-overmold pocket for protruding J3)
+        # J3 (TYPE-C-31-M-12) is top-mounted on MR1 F.Cu (+1.6 mm PCB + 1.63 mm shell center).
+        # Inner wall (Y = 50.0..53.5 mm) clears the 8.94 x 3.26 mm receptacle shell (10.5 x 4.5 mm);
+        # outer pocket (Y = 53.5..58.5 mm) clears a standard ~12.5 x 6.5 mm USB-C plug overmold (15.0 x 8.5 mm).
+        usb_z = -case_h/2.0 + WALL + standoff_h + PCB_THICK + 1.63
+        with Locations((USB_OFFSET_X, BASE_L/2.0 - 1.0, usb_z)):
+            Box(10.5, WALL*2, 4.5, mode=Mode.SUBTRACT)
+        with Locations((USB_OFFSET_X, BASE_L/2.0 + 1.0, usb_z)):
+            Box(15.0, 5.0, 8.5, mode=Mode.SUBTRACT)
 
         # Corner Lid Mounting Screw Holes
         for x_sign in [-1, 1]:

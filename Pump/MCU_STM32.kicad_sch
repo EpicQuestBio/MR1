@@ -2810,6 +2810,14 @@
 		(uuid "6d1557a6-7c77-4694-bfaf-9c12d6bdf738")
 	)
 	(no_connect
+		(at 207.01 55.88)
+		(uuid "6d1cf66c-2e5b-4ff3-b371-a347104e5788")
+	)
+	(no_connect
+		(at 171.45 96.52)
+		(uuid "72f5e30b-3267-40f4-9e27-68b55b5c319b")
+	)
+	(no_connect
 		(at 207.01 53.34)
 		(uuid "83fbbf7a-e8d9-465f-9841-5841e2eb282d")
 	)
@@ -2836,6 +2844,10 @@
 	(no_connect
 		(at 171.45 73.66)
 		(uuid "d045696c-3d80-4594-80c1-d2c130b2b0ad")
+	)
+	(no_connect
+		(at 207.01 58.42)
+		(uuid "d6a16c5a-ad8f-4348-8c03-60666b36166d")
 	)
 	(no_connect
 		(at 171.45 101.6)
@@ -3398,6 +3410,16 @@
 			(type default)
 		)
 		(uuid "adff5d49-d25d-4337-a2e4-bdb46aad9f6d")
+	)
+	(wire
+		(pts
+			(xy 207.01 63.5) (xy 219.71 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ae77d840-2e83-42c1-9e0d-8539a8ca06b6")
 	)
 	(wire
 		(pts
@@ -4162,6 +4184,17 @@
 			(justify right)
 		)
 		(uuid "4be3d4da-170d-4b92-a3e0-09e079b584f9")
+	)
+	(hierarchical_label "MR1_UART_RX"
+		(shape input)
+		(at 219.71 63.5 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "788587ab-b96c-4173-a87b-ef979528d653")
 	)
 	(hierarchical_label "PD_ALERT_"
 		(shape input)
@@ -8821,42 +8854,5 @@
 				)
 			)
 		)
-	)
-	(no_connect
-		(at 207.01 55.88)
-		(uuid "6d1cf66c-2e5b-4ff3-b371-a347104e5788")
-	)
-	(no_connect
-		(at 207.01 58.42)
-		(uuid "d6a16c5a-ad8f-4348-8c03-60666b36166d")
-	)
-	(no_connect
-		(at 207.01 68.58)
-		(uuid "0a1a3e61-ac41-41ad-b32d-491bf4c767ce")
-	)
-	(no_connect
-		(at 171.45 96.52)
-		(uuid "72f5e30b-3267-40f4-9e27-68b55b5c319b")
-	)
-	(wire
-		(pts
-			(xy 207.01 63.5) (xy 219.71 63.5)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ae77d840-2e83-42c1-9e0d-8539a8ca06b6")
-	)
-	(hierarchical_label "MR1_UART_RX"
-		(shape input)
-		(at 219.71 63.5 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left)
-		)
-		(uuid "788587ab-b96c-4173-a87b-ef979528d653")
 	)
 )

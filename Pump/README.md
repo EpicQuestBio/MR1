@@ -31,7 +31,6 @@ KiCad 10.0 project for the 4-layer Pump Controller and USB-PD Power Hub board. M
 | [Pump.kicad_pro](Pump.kicad_pro) | KiCad Project Config | KiCad project configuration for the pump board. |
 | [Pump.kicad_sch](Pump.kicad_sch) | KiCad Schematic | Top-level schematic for the Pump Controller & USB-PD Hub board. |
 | [USB_Interconnect.kicad_sch](USB_Interconnect.kicad_sch) | KiCad Schematic | Sub-schematic for dual USB-C ports, TS3USB30 multiplexer, and ESD protection. |
-| [~Pump.kicad_pro.lck](~Pump.kicad_pro.lck) | Data / Config File | Project asset: `~Pump.kicad_pro.lck`. |
 
 ---
 *Automated documentation check: This directory and its contents are verified by `tests/test_docs_and_references.py`.*

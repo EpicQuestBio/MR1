@@ -258,4 +258,4 @@ WIRE_MOTOR_OD = 2.4     # 24 AWG shielded twisted pair
 WIRE_POGO_OD = 1.2      # 30 AWG shielded
 
 # USB-C Offset
-USB_OFFSET_X = -15.0
+USB_OFFSET_X = -22.624
