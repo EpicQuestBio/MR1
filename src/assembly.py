@@ -52,21 +52,21 @@ def get_tubing_routes():
     z_lid = reader_z_base + z_lid_local            # 109.5 mm
     z_stack = z_lid                                # 109.5 mm
     z_port = z_lid - 13.0                          # 96.5 mm
-    lid_half_w = BASE_W / 2.0 + (WALL - 2.5)       # 57.5 mm
+    lid_half_w = BASE_W / 2.0 + (WALL - 2.5)       # 47.5 mm
 
     return {
         # 1. TUBE_PUMP: Buffer reservoir -> Peristaltic pump intake (PharMed BPT, 0.12 m)
         "TUBE_PUMP": [
-            (-BASE_W / 2.0 - 8.0, -25.0, pump_z),
-            (-BASE_W / 2.0 - 24.0, -25.0, pump_z),
-            (-BASE_W / 2.0 - 24.0, 5.0, pump_z),
-            (-BASE_W / 2.0 - 8.0, 5.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 8.0, -25.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 24.0, -25.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 24.0, 5.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 8.0, 5.0, pump_z),
         ],
         # 2. TUBE_FEED: Pump discharge -> Right-Front bulkhead -> Cartridge Trans inlet (330 deg)
         "TUBE_FEED": [
-            (BASE_W / 2.0 + 8.0, -10.0, pump_z),
-            (BASE_W / 2.0 + 35.0, -10.0, pump_z),
-            (BASE_W / 2.0 + 35.0, -20.0, z_port),
+            (PUMP_BASE_W / 2.0 + 8.0, -10.0, pump_z),
+            (PUMP_BASE_W / 2.0 + 35.0, -10.0, pump_z),
+            (PUMP_BASE_W / 2.0 + 35.0, -20.0, z_port),
             (lid_half_w + 12.0, -20.0, z_port),
             (lid_half_w - 20.0, -20.0, z_port),
             (25.0, -15.0, z_port + 2.0),
@@ -75,9 +75,9 @@ def get_tubing_routes():
         ],
         # 3. TUBE_TRANS_LINE: Buffer reservoir -> Left-Front bulkhead -> Cartridge Cis inlet (210 deg)
         "TUBE_TRANS_LINE": [
-            (-BASE_W / 2.0 - 8.0, -10.0, pump_z + 10.0),
-            (-BASE_W / 2.0 - 35.0, -10.0, pump_z + 10.0),
-            (-BASE_W / 2.0 - 35.0, -20.0, z_port),
+            (-PUMP_BASE_W / 2.0 - 8.0, -10.0, pump_z + 10.0),
+            (-PUMP_BASE_W / 2.0 - 35.0, -10.0, pump_z + 10.0),
+            (-PUMP_BASE_W / 2.0 - 35.0, -20.0, z_port),
             (-(lid_half_w + 12.0), -20.0, z_port),
             (-(lid_half_w - 20.0), -20.0, z_port),
             (-25.0, -15.0, z_port + 2.0),
@@ -91,9 +91,9 @@ def get_tubing_routes():
             (25.0, 15.0, z_port + 2.0),
             (lid_half_w - 20.0, 20.0, z_port),
             (lid_half_w + 12.0, 20.0, z_port),
-            (BASE_W / 2.0 + 35.0, 20.0, z_port),
-            (BASE_W / 2.0 + 35.0, 20.0, pump_z),
-            (BASE_W / 2.0 + 8.0, 20.0, pump_z),
+            (PUMP_BASE_W / 2.0 + 35.0, 20.0, z_port),
+            (PUMP_BASE_W / 2.0 + 35.0, 20.0, pump_z),
+            (PUMP_BASE_W / 2.0 + 8.0, 20.0, pump_z),
         ],
         # 5. TUBE_WASTE_2: Trans outlet (150 deg) -> Left-Back bulkhead -> Waste vessel
         "TUBE_WASTE_2": [
@@ -102,9 +102,9 @@ def get_tubing_routes():
             (-25.0, 15.0, z_port + 2.0),
             (-(lid_half_w - 20.0), 20.0, z_port),
             (-(lid_half_w + 12.0), 20.0, z_port),
-            (-BASE_W / 2.0 - 35.0, 20.0, z_port),
-            (-BASE_W / 2.0 - 35.0, 20.0, pump_z),
-            (-BASE_W / 2.0 - 8.0, 20.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 35.0, 20.0, z_port),
+            (-PUMP_BASE_W / 2.0 - 35.0, 20.0, pump_z),
+            (-PUMP_BASE_W / 2.0 - 8.0, 20.0, pump_z),
         ],
     }
 
@@ -181,7 +181,7 @@ def Reader_Module_Assembly(use_inverted_stack: bool = True):
     parts.append(Housing_Lid_Reader().move(Location((0, 0, z_lid))))
 
     # 4x Luer Bulkhead Panel Mounts at the side fluid ports
-    lid_half_w = BASE_W / 2.0 + (WALL - 2.5)  # 57.5 mm
+    lid_half_w = BASE_W / 2.0 + (WALL - 2.5)  # 47.5 mm
     for x_wall, rot_y in [(lid_half_w, 90), (-lid_half_w, -90)]:
         for y_port in [-20.0, 20.0]:
             parts.append(
@@ -263,7 +263,7 @@ def Pump_Module_Assembly(include_pumps=True):
         for side in [-1, 1]:
             rot_z = 0 if side > 0 else 180
             p = Peristaltic_Pump_12V().move(
-                Location((side * (BASE_W / 4.0), -20.0, z_pump_base), (0, 0, rot_z))
+                Location((side * (PUMP_BASE_W / 4.0), -20.0, z_pump_base), (0, 0, rot_z))
             )
             parts.append(p)
     return Compound(children=parts)

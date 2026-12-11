@@ -11,7 +11,7 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
     """Bottom Pump Module Base Case - Single Manifold Solid."""
     with BuildPart(mode=Mode.PRIVATE) as p:
         # 1. Main Block (cuboid with Z edges rounded)
-        Box(BASE_W + 2 * WALL, BASE_L + 2 * WALL, PUMP_H)
+        Box(PUMP_BASE_W + 2 * WALL, PUMP_BASE_L + 2 * WALL, PUMP_H)
         edges_to_fillet = p.edges().filter_by(Axis.Z)
         if edges_to_fillet:
             fillet(edges_to_fillet, radius=WALL)
@@ -20,7 +20,7 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
         bucket_h = PUMP_H - WALL + 0.1
         with Locations((0, 0, WALL / 2.0 + 0.05)):
             with BuildPart(mode=Mode.PRIVATE) as bucket:
-                Box(BASE_W - 2 * WALL, BASE_L - 2 * WALL, bucket_h)
+                Box(PUMP_BASE_W - 2 * WALL, PUMP_BASE_L - 2 * WALL, bucket_h)
                 edges = bucket.edges().filter_by(Axis.Z)
                 if edges:
                     fillet(edges, radius=2.0)
@@ -30,7 +30,7 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
         boss_d = 20.0
         boss_len = WALL * 3.0  # 15.0 mm matching OpenSCAD cyl(h=wall*3, d=20, anchor=CENTER)
         port_d = 6.35
-        for x_side in [-(BASE_W / 2.0 + WALL), (BASE_W / 2.0 + WALL)]:
+        for x_side in [-(PUMP_BASE_W / 2.0 + WALL), (PUMP_BASE_W / 2.0 + WALL)]:
             rot = (0, -90, 0) if x_side < 0 else (0, 90, 0)
             for y_pos in [-20.0, 20.0]:
                 with Locations((x_side, y_pos, 0)):
@@ -38,9 +38,9 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
                     Cylinder(radius=port_d / 2.0, height=WALL * 4.0, rotation=rot, mode=Mode.SUBTRACT)
 
         # 4. Ergonomic, Smooth D-Handle on Front Wall
-        # Attaches solidly to front wall at Y = -(BASE_L / 2.0 + WALL) = -60 mm
+        # Attaches solidly to front wall at Y = -(PUMP_BASE_L / 2.0 + WALL) = -60 mm
         handle_tube_d = 12.0
-        y_wall = -(BASE_L / 2.0 + WALL)
+        y_wall = -(PUMP_BASE_L / 2.0 + WALL)
         y_outer = y_wall - 32.0
         z_span = 20.0
         with BuildLine() as handle_path:
@@ -60,8 +60,8 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
         # 5. Top Knife-Edge Seal Ridge (matching Lid O-ring groove)
         with BuildPart(mode=Mode.PRIVATE) as seal:
             with BuildSketch() as s_seal:
-                RectangleRounded(BASE_W - 8.0 + 0.6, BASE_L - 8.0 + 0.6, 3.3)
-                RectangleRounded(BASE_W - 8.0 - 0.6, BASE_L - 8.0 - 0.6, 2.7, mode=Mode.SUBTRACT)
+                RectangleRounded(PUMP_BASE_W - 8.0 + 0.6, PUMP_BASE_L - 8.0 + 0.6, 3.3)
+                RectangleRounded(PUMP_BASE_W - 8.0 - 0.6, PUMP_BASE_L - 8.0 - 0.6, 2.7, mode=Mode.SUBTRACT)
             extrude(s_seal.sketch, amount=0.6)
         insert(seal.part.move(Location((0, 0, PUMP_H / 2.0))), mode=Mode.ADD)
 
@@ -71,7 +71,7 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
         if pump_type != "Blank":
             mount_d = PUMP_MOUNT_D if pump_type == "Diitao" else (PUMP_MOUNT_D if pump_type == "Custom" else 0.0)
             for side in [-1, 1]:
-                px = side * (BASE_W / 4.0)
+                px = side * (PUMP_BASE_W / 4.0)
                 py = -20.0
                 # Central motor pocket / clearance
                 if mount_d > 0:
@@ -97,14 +97,14 @@ def Housing_Pump_Case(pump_type=PUMP_TYPE):
 
         # 8. Back Wall Connectivity (USB-C cutouts aligned with PCB on standoffs)
         usb_z = z_floor + pcb_standoff_h + 1.6 / 2.0 + 1.5
-        with Locations((0, BASE_L / 2.0 + WALL, usb_z)):
+        with Locations((0, PUMP_BASE_L / 2.0 + WALL, usb_z)):
             with Locations((-15, 0, 0), (15, 0, 0)):
                 Box(13, WALL * 4, 7, mode=Mode.SUBTRACT)
 
         # 9. Lid Mounts (Corner M3 Heat-Set Insert Holes)
         for x_sign in [-1, 1]:
             for y_sign in [-1, 1]:
-                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, PUMP_H / 2.0 - 4.0)):
+                with Locations((x_sign * PUMP_BASE_W / 2.0, y_sign * PUMP_BASE_L / 2.0, PUMP_H / 2.0 - 4.0)):
                     Cylinder(radius=4.2 / 2.0, height=10.0, mode=Mode.SUBTRACT)
 
     return p.part
@@ -114,12 +114,13 @@ def Housing_Pump_Lid():
     lid_thick = PUMP_LID_THICK
     local_seal_lip_h = 5.0
     with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(BASE_W + 2 * WALL, BASE_L + 2 * WALL, lid_thick)
+        Box(PUMP_BASE_W + 2 * WALL, PUMP_BASE_L + 2 * WALL, lid_thick)
         edges = p.edges().filter_by(Axis.Z)
         if edges:
             fillet(edges, radius=WALL)
 
-        # Dimples for sensor enclosures (top surface)
+        # Dimples for sensor enclosures (top surface), aligned with the reader case
+        # feet at (+/-(BASE_W/2 - FEET_INSET), +/-(BASE_L/2 - FEET_INSET)) for stacking
         with Locations((0, 0, lid_thick / 2.0)):
             for x_sign in [-1, 1]:
                 for y_sign in [-1, 1]:
@@ -129,14 +130,14 @@ def Housing_Pump_Lid():
         # Mounting holes with counterbores
         for x_sign in [-1, 1]:
             for y_sign in [-1, 1]:
-                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, 0)):
+                with Locations((x_sign * PUMP_BASE_W / 2.0, y_sign * PUMP_BASE_L / 2.0, 0)):
                     Cylinder(radius=3.5 / 2.0, height=lid_thick * 3.0, mode=Mode.SUBTRACT)
-                with Locations((x_sign * BASE_W / 2.0, y_sign * BASE_L / 2.0, lid_thick / 2.0 - 2.0)):
+                with Locations((x_sign * PUMP_BASE_W / 2.0, y_sign * PUMP_BASE_L / 2.0, lid_thick / 2.0 - 2.0)):
                     Cylinder(radius=6.0 / 2.0, height=4.1, mode=Mode.SUBTRACT)
 
         # Bottom Indexing Lip with rounded corners matching internal bucket
-        lip_w = BASE_W - 2 * WALL - 1.0  # 99.0 mm (0.5 mm clearance around 100 mm bucket)
-        lip_l = BASE_L - 2 * WALL - 1.0
+        lip_w = PUMP_BASE_W - 2 * WALL - 1.0  # 99.0 mm (0.5 mm clearance around 100 mm bucket)
+        lip_l = PUMP_BASE_L - 2 * WALL - 1.0
         with BuildPart(mode=Mode.PRIVATE) as lip:
             Box(lip_w, lip_l, local_seal_lip_h + 0.2)
             lip_edges = lip.edges().filter_by(Axis.Z)
@@ -155,8 +156,8 @@ def Housing_Pump_Lid():
         # Bottom O-Ring Groove (width 2.2mm, depth 1.2mm)
         with BuildPart(mode=Mode.PRIVATE) as groove:
             with BuildSketch() as s_groove:
-                RectangleRounded(BASE_W - 8.0 + 1.1, BASE_L - 8.0 + 1.1, 3.55)
-                RectangleRounded(BASE_W - 8.0 - 1.1, BASE_L - 8.0 - 1.1, 2.45, mode=Mode.SUBTRACT)
+                RectangleRounded(PUMP_BASE_W - 8.0 + 1.1, PUMP_BASE_L - 8.0 + 1.1, 3.55)
+                RectangleRounded(PUMP_BASE_W - 8.0 - 1.1, PUMP_BASE_L - 8.0 - 1.1, 2.45, mode=Mode.SUBTRACT)
             extrude(s_groove.sketch, amount=1.2)
         insert(groove.part.move(Location((0, 0, -lid_thick / 2.0))), mode=Mode.SUBTRACT)
 
@@ -229,15 +230,14 @@ def Housing_Case_Reader():
                     Cylinder(radius=6.0/2.0, height=standoff_h, mode=Mode.ADD)
                     Cylinder(radius=(2.5 - TOLERANCE)/2.0, height=standoff_h + 2.0, mode=Mode.SUBTRACT)
 
-        # Back Wall Connectivity (USB-C cutout + plug-overmold pocket for protruding J3)
-        # J3 (TYPE-C-31-M-12) is top-mounted on MR1 F.Cu (+1.6 mm PCB + 1.63 mm shell center).
-        # Inner wall (Y = 50.0..53.5 mm) clears the 8.94 x 3.26 mm receptacle shell (10.5 x 4.5 mm);
-        # outer pocket (Y = 53.5..58.5 mm) clears a standard ~12.5 x 6.5 mm USB-C plug overmold (15.0 x 8.5 mm).
-        usb_z = -case_h/2.0 + WALL + standoff_h + PCB_THICK + 1.63
-        with Locations((USB_OFFSET_X, BASE_L/2.0 - 1.0, usb_z)):
-            Box(10.5, WALL*2, 4.5, mode=Mode.SUBTRACT)
-        with Locations((USB_OFFSET_X, BASE_L/2.0 + 1.0, usb_z)):
-            Box(15.0, 5.0, 8.5, mode=Mode.SUBTRACT)
+        # Back Wall Connectivity (single USB-C through-cutout for J3)
+        # J3 (TYPE-C-31-M-12) sits at X = USB_OFFSET_X (+22.624 mm from board center) on the
+        # PCB rear edge. The reader bucket now ends at the PCB edge (Y = BASE_L/2 - WALL = 30 mm),
+        # so one clean cutout through the back wall lets the receptacle mate flush without a
+        # plug-overmold pocket. Height 4.0 mm centered at Z = 5.5 mm keeps the opening flush
+        # with the 7.5 mm top rim without notching the knife-edge seal.
+        with Locations((USB_OFFSET_X, BASE_L/2.0 - 1.0, 5.5)):
+            Box(10.5, WALL*2, 4.0, mode=Mode.SUBTRACT)
 
         # Corner Lid Mounting Screw Holes
         for x_sign in [-1, 1]:
@@ -271,13 +271,13 @@ def Housing_Lid_Reader():
     - 4 vertical fluid pass-through holes (D=10mm at PORT_RADIUS=20mm) into hollow chamber
     - Ribbon cable clearance channel (13.5x3.0mm cavity recessed into hexagon wall at Y=-27.5)
     - 4 horizontal side fluid ports (D=6.35mm at Y = +/-20mm) penetrating into hollow chamber
-    - Corner mounting holes matching case at (+/- 53.0, +/- 53.0) with counterbores
+    - Corner mounting holes matching case at (+/-(BASE_W/2 - 2), +/-(BASE_L/2 - 2)) with counterbores
     - Lower outer wall inset (2.5mm inset on bottom 15mm)
     - Bottom indexing lip and underside O-ring groove
     - Rounded edges and corners for smooth ergonomics
     """
-    lid_w = BASE_W + 2*(WALL - 2.5) # 115.0 mm matching case width
-    lid_l = BASE_L + 2*(WALL - 2.5) # 115.0 mm matching case length
+    lid_w = BASE_W + 2*(WALL - 2.5) # 95.0 mm matching case width
+    lid_l = BASE_L + 2*(WALL - 2.5) # 75.0 mm matching case length
     lid_thick = 25.0
     ceiling_thick = 5 # Thin ceiling under hex socket leaves 24mm tall hollow bucket
     neck_length = 25.2
@@ -297,12 +297,14 @@ def Housing_Lid_Reader():
             if edges_z:
                 fillet(edges_z, radius=WALL)
 
-        # 2. Inset indexing lip at bottom extending down to Z = -27.5
+        # 2. Inset indexing lip at bottom extending down to Z = -27.5 (rectangular, follows case bucket)
         lip_outer_w = BASE_W - 2 * WALL - 0.4
-        lip_inner_w = BASE_W - 2 * WALL - 0.4 - 3.0
+        lip_outer_l = BASE_L - 2 * WALL - 0.4
+        lip_inner_w = lip_outer_w - 3.0
+        lip_inner_l = lip_outer_l - 3.0
         with BuildPart(mode=Mode.PRIVATE) as lip:
-            Box(lip_outer_w, lip_outer_w, SEAL_LIP_H)
-            Box(lip_inner_w, lip_inner_w, SEAL_LIP_H + 0.1, mode=Mode.SUBTRACT)
+            Box(lip_outer_w, lip_outer_l, SEAL_LIP_H)
+            Box(lip_inner_w, lip_inner_l, SEAL_LIP_H + 0.1, mode=Mode.SUBTRACT)
         with Locations((0, 0, -lid_thick - SEAL_LIP_H / 2.0 + 0.05)):
             insert(lip.part, mode=Mode.ADD)
 
@@ -315,7 +317,7 @@ def Housing_Lid_Reader():
         bucket_h = lid_thick - ceiling_thick + SEAL_LIP_H + 2.0 # 24.5 mm height
         bucket_z = -ceiling_thick - bucket_h / 2.0
         with BuildPart(mode=Mode.PRIVATE) as bucket:
-            Box(lip_inner_w, lip_inner_w, bucket_h)
+            Box(lip_inner_w, lip_inner_l, bucket_h)
             bedges = bucket.edges().filter_by(Axis.Z)
             if bedges:
                 fillet(bedges, radius=3.0)
@@ -323,8 +325,11 @@ def Housing_Lid_Reader():
             insert(bucket.part, mode=Mode.SUBTRACT)
 
         # 5. Neck transition cone (Z: 0 to 5)
+        # Base radius clamped to the lid footprint so the shrunk 95 x 75 mm lid
+        # never gets an overhanging (floating) cone rim in Y.
+        cone_base_r = min(neck_r + 2.5, min(lid_w, lid_l) / 2.0)
         with Locations((0, 0, 2.5)):
-            Cone(bottom_radius=neck_r + 2.5, top_radius=neck_r, height=5.0)
+            Cone(bottom_radius=cone_base_r, top_radius=neck_r, height=5.0)
 
         # 6. Neck cylinder core (Z: 5 to 5 + neck_length)
         with Locations((0, 0, 5.0 + neck_length / 2.0)):

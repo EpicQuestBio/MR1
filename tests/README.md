@@ -29,6 +29,7 @@ Comprehensive multi-domain test framework covering 3D CAD geometry and collision
 | [test_daq_client.py](test_daq_client.py) | Python Script / Module | Unit tests for Python DAQ streaming client and binary packet decoding. |
 | [test_docs_and_references.py](test_docs_and_references.py) | Python Script / Module | Automated test verifying that all directories have linked READMEs and all files are documented. |
 | [test_exports_e2e.py](test_exports_e2e.py) | Python Script / Module | End-to-end deliverables validation asserting presence and integrity of all export artifacts. |
+| [test_ffc_orientation.py](test_ffc_orientation.py) | Python Script / Module | Project asset: `test_ffc_orientation.py`. |
 | [test_firmware_protocol.py](test_firmware_protocol.py) | Python Script / Module | Verifies binary framing, CRC-16 calculation, and DAC voltage mapping logic. |
 | [test_flexure_fea.py](test_flexure_fea.py) | Python Script / Module | Validates finite element analysis of torque cap compliant living hinges. |
 | [test_formal_proofs.py](test_formal_proofs.py) | Python Script / Module | Z3 theorem prover formal proofs of protocol framing, state machines, ESTOP, and geometry. |

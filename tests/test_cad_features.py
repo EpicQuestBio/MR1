@@ -201,7 +201,7 @@ class TestCADFeatureValidation(unittest.TestCase):
                         f"Housing_Lid_Reader has solid obstruction in upper neck ribbon cavity (blocked volume: {vol_neck:.4f} mm^3).")
 
         # 3. Horizontal side fluid ports at Y = ±20, Z = -13.0
-        lid_half_w = (BASE_W + 2 * (WALL - 2.5)) / 2.0  # 57.5mm
+        lid_half_w = (BASE_W + 2 * (WALL - 2.5)) / 2.0  # 47.5mm
         for x_wall in [-lid_half_w, lid_half_w]:
             for y_port in [-20.0, 20.0]:
                 probe = Solid.make_cylinder(1.5, 10.0).move(
@@ -235,8 +235,8 @@ class TestCADFeatureValidation(unittest.TestCase):
 
         # 1. Side ports with bosses extend beyond ±(BASE_W/2 + WALL) at Y=±20
         bb = case.bounding_box()
-        # With bosses (d=20, h=wall*3=15mm) on left and right, bounding box X should exceed BASE_W + 2*WALL
-        self.assertGreater(bb.size.X, BASE_W + 2 * WALL + 5.0,
+        # With bosses (d=20, h=wall*3=15mm) on left and right, bounding box X should exceed PUMP_BASE_W + 2*WALL
+        self.assertGreater(bb.size.X, PUMP_BASE_W + 2 * WALL + 5.0,
                            "Housing_Pump_Case is missing side fluid port bosses (width must exceed case base).")
 
     def test_housing_reader_case_knife_edge_and_holes(self):
@@ -244,7 +244,7 @@ class TestCADFeatureValidation(unittest.TestCase):
         Verify Housing_Case_Reader features:
         1. Top knife-edge seal matching lid groove
         2. Corner mounting screw holes
-        3. Feet dimples located at ±(BASE_W/2 - FEET_INSET) = ±42.5mm and bounds within 115x115mm
+        3. Feet dimples located at ±(BASE_W/2 - FEET_INSET), ±(BASE_L/2 - FEET_INSET) = (±32.5, ±22.5)mm and bounds within 95x75mm
         """
         case = Housing_Case_Reader()
         self.assertTrue(case.is_valid)
@@ -252,13 +252,13 @@ class TestCADFeatureValidation(unittest.TestCase):
         # Top knife-edge seal should extend slightly above READER_CASE_H/2
         self.assertGreater(bb.max.Z, READER_CASE_H / 2.0 - 0.01)
 
-        # Base case footprint width/length must not exceed 115.0mm (no feet sticking out past -57.5 or +57.5)
-        self.assertLessEqual(bb.size.X, 115.1, "Housing_Case_Reader X width exceeds 115mm (feet floating outside)")
-        self.assertLessEqual(bb.size.Y, 115.1, "Housing_Case_Reader Y length exceeds 115mm (feet floating outside)")
+        # Base case footprint width/length must not exceed 95.0 x 75.0mm (no feet sticking out past ±47.5 / ±37.5)
+        self.assertLessEqual(bb.size.X, 95.1, "Housing_Case_Reader X width exceeds 95mm (feet floating outside)")
+        self.assertLessEqual(bb.size.Y, 75.1, "Housing_Case_Reader Y length exceeds 75mm (feet floating outside)")
 
-        # Verify 4 feet dimples exist at (±42.5, ±42.5) on the bottom face
-        feet_x = BASE_W / 2.0 - FEET_INSET  # 42.5 mm
-        feet_y = BASE_L / 2.0 - FEET_INSET  # 42.5 mm
+        # Verify 4 feet dimples exist at (±32.5, ±22.5) on the bottom face
+        feet_x = BASE_W / 2.0 - FEET_INSET  # 32.5 mm
+        feet_y = BASE_L / 2.0 - FEET_INSET  # 22.5 mm
         for xs in [-feet_x, feet_x]:
             for ys in [-feet_y, feet_y]:
                 probe = Solid.make_cylinder(1.0, 2.0).move(Location((xs, ys, -READER_LID_THICK / 2.0 - 1.0)))

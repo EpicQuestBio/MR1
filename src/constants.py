@@ -176,8 +176,10 @@ PAD_PITCH = 2.0
 PAD_WIDTH = 1.0
 
 # [Dimensions - Housing & Components]
-BASE_W = 110.0
-BASE_L = 110.0
+BASE_W = 90.0
+BASE_L = 70.0
+PUMP_BASE_W = 110.0
+PUMP_BASE_L = 110.0
 READER_H = 30.0
 PUMP_H = 75.0
 
@@ -258,4 +260,4 @@ WIRE_MOTOR_OD = 2.4     # 24 AWG shielded twisted pair
 WIRE_POGO_OD = 1.2      # 30 AWG shielded
 
 # USB-C Offset
-USB_OFFSET_X = -22.624
+USB_OFFSET_X = 22.624

@@ -122,12 +122,12 @@ class TestGoldenSTLAndPCBBounds(unittest.TestCase):
         self.assertAlmostEqual(bb.size.Z, 6.0, delta=0.1)
 
     def test_housing_lid_reader_bounds_and_threading(self):
-        """Verify Housing_Lid_Reader matches reader case envelope (115.0 x 115.0 x 57.7 mm)."""
+        """Verify Housing_Lid_Reader matches shrunk reader case envelope (95.0 x 75.0 x 57.7 mm)."""
         lid = Housing_Lid_Reader()
         self.assertTrue(lid.is_valid)
         bb = lid.bounding_box()
-        self.assertAlmostEqual(bb.size.X, 115.0, delta=0.5)
-        self.assertAlmostEqual(bb.size.Y, 115.0, delta=0.5)
+        self.assertAlmostEqual(bb.size.X, 95.0, delta=0.5)
+        self.assertAlmostEqual(bb.size.Y, 75.0, delta=0.5)
         self.assertAlmostEqual(bb.size.Z, 57.7, delta=0.5)
         self.assertGreater(lid.volume, 100000.0)
 
@@ -227,9 +227,9 @@ class TestGoldenSTLAndPCBBounds(unittest.TestCase):
         self.assertAlmostEqual(bb.size.Y, 88.0, delta=0.1)
         self.assertAlmostEqual(bb.size.Z, 1.6, delta=0.05)
 
-        # Check clearance inside Housing_Pump_Case bucket (90 x 90 mm)
-        bucket_w = BASE_W - 2 * WALL  # 90.0 mm
-        bucket_l = BASE_L - 2 * WALL  # 90.0 mm
+        # Check clearance inside Housing_Pump_Case bucket (100 x 100 mm, PUMP_BASE_* envelope)
+        bucket_w = PUMP_BASE_W - 2 * WALL  # 100.0 mm
+        bucket_l = PUMP_BASE_L - 2 * WALL  # 100.0 mm
         self.assertLess(bb.size.X, bucket_w, "Pump PCB must fit within Housing_Pump_Case internal bucket")
         self.assertLess(bb.size.Y, bucket_l, "Pump PCB must fit within Housing_Pump_Case internal bucket")
 
