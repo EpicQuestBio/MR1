@@ -266,6 +266,67 @@ class TestCADFeatureValidation(unittest.TestCase):
                 vol = inter.volume if hasattr(inter, "volume") else sum(s.volume for s in inter)
                 self.assertGreater(vol, 0.1, f"Foot dimple not found at ({xs}, {ys}) on bottom face")
 
+    def test_usb_cutout_mirrored_for_inverted_board(self):
+        """Housing_Case_Reader back-wall USB-C cutout must line up with J3 on the
+        inverted (upside-down) MR1 board.
+
+        The board drops in rotated 180 deg about the Y axis (X mirrored, Z flipped),
+        so J3's KiCad +X offset maps to CAD -X and the F.Cu-mounted receptacle hangs
+        BELOW the standoff-mounted board face. The cutout is therefore at
+        -USB_OFFSET_X and centred on the plug cavity (half a connector-body height
+        below the standoff tops) -- NOT at the old right-side-up location
+        (+USB_OFFSET_X, Z = 5.5). Tied to J3/H8/H9 in MR1.kicad_pcb so a PCB move
+        or a geometry revert is caught.
+        """
+        import re
+        pcb_path = os.path.join(REPO_ROOT, "MR1", "MR1.kicad_pcb")
+        with open(pcb_path, "r", encoding="utf-8") as f:
+            pcb = f.read()
+
+        def _footprint_at(ref):
+            idx = pcb.find(f'"Reference" "{ref}"')
+            self.assertNotEqual(idx, -1, f"{ref} not found in MR1.kicad_pcb")
+            start = pcb.rfind("(footprint", 0, idx)
+            m = re.search(r"\(at ([\d.\-]+) ([\d.\-]+)", pcb[start:start + 600])
+            self.assertIsNotNone(m, f"{ref} placement not found")
+            return float(m.group(1)), float(m.group(2))
+
+        j3x, _ = _footprint_at("J3")
+        h8x, _ = _footprint_at("H8")
+        h9x, _ = _footprint_at("H9")
+        x0 = (h8x + h9x) / 2.0  # standoff-pattern centre in KiCad board space
+
+        # USB_OFFSET_X tracks J3's raw offset from the board centre (magnitude).
+        self.assertAlmostEqual(USB_OFFSET_X, j3x - x0, delta=0.5,
+                               msg="USB_OFFSET_X no longer matches J3's offset from board centre")
+
+        # Expected cutout centre: mirrored X, plug-cavity Z (board F.Cu face sits on
+        # the standoff tops; the cavity is half a connector body height below it).
+        expected_x = -(j3x - x0)
+        cavity_z = -READER_CASE_H / 2.0 + WALL + 5.0 - USB_C_BODY_H / 2.0
+        wall_y = BASE_L / 2.0 - 1.0
+
+        case = Housing_Case_Reader()
+        self.assertTrue(case.is_valid)
+
+        def _solid_volume(pt):
+            probe = Solid.make_box(2.0, 2.0, 2.0).move(
+                Location((pt[0] - 1.0, pt[1] - 1.0, pt[2] - 1.0)))
+            inter = case.intersect(probe)
+            if inter is None:
+                return 0.0
+            return inter.volume if hasattr(inter, "volume") else sum(s.volume for s in inter)
+
+        # The cutout must be a through-hole on the mirrored (-X) side ...
+        self.assertAlmostEqual(_solid_volume((expected_x, wall_y, cavity_z)), 0.0, delta=0.05,
+                               msg="USB-C cutout missing at the mirrored J3 position")
+        # ... and must NOT exist on the +X side (the pre-fix wrong location).
+        self.assertGreater(_solid_volume((-expected_x, wall_y, cavity_z)), 1.0,
+                           msg="USB-C cutout appears on the wrong (+X) side")
+        # The old right-side-up opening (+USB_OFFSET_X, Z = 5.5) must be filled in.
+        self.assertGreater(_solid_volume((USB_OFFSET_X, wall_y, 5.5)), 1.0,
+                           msg="Old right-side-up USB opening was not removed")
+
     def test_ptfe_interposer_features(self):
         """
         Verify the PTFE Interposer (55.0 x 51.962 x 0.8 mm):

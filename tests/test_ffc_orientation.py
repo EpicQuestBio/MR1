@@ -5,8 +5,9 @@
 tests/test_ffc_orientation.py
 =============================
 Verifies the 3D orientation, pinout continuity, contact-type requirement,
-and minimum cable length for the 14-pin FFC interconnect (W_FFC / W_FPC_AMP)
-connecting MR1 J7 and Amplifier J7 inside the 3D assembly.
+minimum cable length, and J7-to-lid-slot alignment for the 14-pin FFC
+interconnect (W_FFC / W_FPC_AMP) connecting MR1 J7 and Amplifier J7 inside
+the 3D assembly.
 """
 
 import math
@@ -129,6 +130,86 @@ class TestFFCOrientation(unittest.TestCase):
         # With a U-bend + 180-deg axial twist, contact normals at both ends require Type B (opposite-side)
         self.assertEqual(mr1_contact_normal, (0.0, 0.0, -1.0))
         self.assertEqual(amp_contact_normal, (0.0, 0.0, 1.0))
+
+    def test_j7_aligned_with_reader_lid_flex_slot(self):
+        """J7 must line up with the ribbon-cable slot cut in Housing_Lid_Reader.
+
+        The MR1 board is anchored to the reader-case standoffs (CAD +/-35, +/-25,
+        src/housing.py Housing_Case_Reader) by its +Y_cad mounting holes H8/H9.
+        The KiCad->CAD mapping for the reader board is
+        X_cad = -(X_k - X0), Y_cad = +(Y_k - Y0) with the origin at the standoff
+        pattern center, so H8/H9 double as the mapping anchors here.
+
+        The board edge on the flex-exit side is deliberately set back from the
+        bucket wall (Edge.Cuts top edge moved down 10 mm) so the FFC can wrap
+        around the board edge and drop into the lid slot.
+        """
+        pcb_path = REPO_ROOT / "MR1" / "MR1.kicad_pcb"
+        text = pcb_path.read_text(encoding="utf-8")
+        mr1 = _extract_j7_geometry(pcb_path)
+
+        # 1. Board anchor: H8/H9 must sit on the +Y_cad case standoffs (±35, +25).
+        holes = {}
+        for ref in ("H8", "H9"):
+            idx = text.find(f'"Reference" "{ref}"')
+            self.assertNotEqual(idx, -1, f"{ref} not found in MR1.kicad_pcb")
+            start = text.rfind("(footprint", 0, idx)
+            m_at = re.search(r"\(at ([\d.\-]+) ([\d.\-]+)", text[start:start + 600])
+            self.assertIsNotNone(m_at, f"{ref} placement not found")
+            holes[ref] = (float(m_at.group(1)), float(m_at.group(2)))
+
+        x0 = (holes["H8"][0] + holes["H9"][0]) / 2.0
+        y0 = (holes["H8"][1] + holes["H9"][1]) / 2.0 - 25.0
+        for ref, (hx, hy) in holes.items():
+            standoff = (35.0, 25.0) if ref == "H8" else (-35.0, 25.0)
+            self.assertAlmostEqual(-(hx - x0), standoff[0], delta=0.5,
+                                   msg=f"{ref} no longer anchors the +Y_cad standoff row")
+            self.assertAlmostEqual(hy - y0, standoff[1], delta=0.5,
+                                   msg=f"{ref} no longer anchors the +Y_cad standoff row")
+
+        # 2. J7 cable exit in the CAD frame (same mapping as the orientation tests).
+        j7_cad = (-(mr1["x"] - x0), mr1["y"] - y0)
+
+        # 3. Ribbon-cable slot spec from src/housing.py (Housing_Lid_Reader item 10).
+        housing_src = (REPO_ROOT / "src" / "housing.py").read_text(encoding="utf-8")
+        m_slot = re.search(
+            r"Ribbon Cable Clearance Channel[\s\S]{0,300}?"
+            r"Locations\(\(([-\d.]+), ([-\d.]+), [-\d.]+\)\):\s*"
+            r"Box\(([-\d.]+), ([-\d.]+)",
+            housing_src,
+        )
+        self.assertIsNotNone(m_slot, "Ribbon-cable channel spec not found in src/housing.py")
+        slot_x, slot_y = float(m_slot.group(1)), float(m_slot.group(2))
+        slot_w = float(m_slot.group(3))
+
+        # 4. Lateral alignment: the 7 mm cable (14P x 0.5 mm pitch, FFC-0.5-14P)
+        #    exiting J7 must fall entirely inside the slot opening.
+        cable_w = 0.5 * 14
+        tol = 0.2
+        self.assertLessEqual(
+            abs(j7_cad[0] - slot_x) + cable_w / 2.0, slot_w / 2.0 + tol,
+            f"J7 at CAD x={j7_cad[0]:.3f} is not in line with the reader-lid slot "
+            f"at x={slot_x} (width {slot_w} mm)",
+        )
+
+        # 5. The slot must lie downstream of J7's -Y_cad exit, and the board edge
+        #    on that side must be set back far enough for the FFC to wrap around
+        #    it (Edge.Cuts min-Y -> CAD Y via Y_cad = +(Y_k - Y0)).
+        self.assertLess(slot_y, j7_cad[1], "Lid slot must be downstream of the J7 exit (-Y_cad)")
+        m_edges = re.findall(
+            r"\(gr_line\s*\(start ([\d.\-]+) ([\d.\-]+)\)\s*\(end ([\d.\-]+) ([\d.\-]+)\)"
+            r"((?:(?!\(gr_).)*?)\(layer \"Edge\.Cuts\"\)",
+            text, re.DOTALL,
+        )
+        self.assertTrue(m_edges, "No Edge.Cuts geometry found in MR1.kicad_pcb")
+        min_ky = min(min(float(m[1]), float(m[3])) for m in m_edges)
+        edge_cad_y = min_ky - y0
+        wrap_gap = edge_cad_y - slot_y
+        self.assertGreaterEqual(
+            wrap_gap, 5.0,
+            f"Board edge (CAD y={edge_cad_y:.2f}) leaves only {wrap_gap:.2f} mm of wrap-around "
+            f"gap for the flex to reach the lid slot at CAD y={slot_y}; need >= 5.0 mm",
+        )
 
     def test_3d_cable_length_and_docs_consistency(self):
         from src import constants, stack_spec

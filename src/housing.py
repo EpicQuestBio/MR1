@@ -231,12 +231,18 @@ def Housing_Case_Reader():
                     Cylinder(radius=(2.5 - TOLERANCE)/2.0, height=standoff_h + 2.0, mode=Mode.SUBTRACT)
 
         # Back Wall Connectivity (single USB-C through-cutout for J3)
-        # J3 (TYPE-C-31-M-12) sits at X = USB_OFFSET_X (+22.624 mm from board center) on the
-        # PCB rear edge. The reader bucket now ends at the PCB edge (Y = BASE_L/2 - WALL = 30 mm),
-        # so one clean cutout through the back wall lets the receptacle mate flush without a
-        # plug-overmold pocket. Height 4.0 mm centered at Z = 5.5 mm keeps the opening flush
-        # with the 7.5 mm top rim without notching the knife-edge seal.
-        with Locations((USB_OFFSET_X, BASE_L/2.0 - 1.0, 5.5)):
+        # The MR1 board drops in UPSIDE DOWN (180 deg about the Y axis: X mirrored, Z flipped),
+        # exactly like the FFC/J7 mapping in tests/test_ffc_orientation.py (X_cad = -(X_k - X0)).
+        # J3 (TYPE-C-31-M-12) is +22.624 mm from board centre in KiCad space, so it lands at
+        # CAD X = -USB_OFFSET_X; its opening faces the board rear edge, which is the back wall.
+        # Because the board is inverted, the F.Cu receptacle hangs BELOW the board face instead
+        # of above it: the board's F.Cu face sits on the standoff tops, and the plug cavity is
+        # half a body height (USB_C_BODY_H/2) below that. The old Z = 5.5 opening assumed a
+        # right-side-up board and left the plug path misaligned; 4.0 mm height still clears the
+        # 2.56 mm plug shell without notching the knife-edge seal.
+        usb_face_z = -case_h / 2.0 + WALL + standoff_h   # board F.Cu face = standoff top
+        usb_z = usb_face_z - USB_C_BODY_H / 2.0          # receptacle plug-cavity centreline
+        with Locations((-USB_OFFSET_X, BASE_L/2.0 - 1.0, usb_z)):
             Box(10.5, WALL*2, 4.0, mode=Mode.SUBTRACT)
 
         # Corner Lid Mounting Screw Holes

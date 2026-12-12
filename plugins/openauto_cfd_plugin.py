@@ -259,9 +259,10 @@ class OpenAutoCFDSynchronizer:
                 errors.append("Missing WEEP leak interlock net in Amplifier PCB.")
 
         elif board_key == "mr1":
-            # 80.0 x 60.0 mm motherboard
-            if abs(bounds["width"] - 80.0) > 1.0 or abs(bounds["height"] - 60.0) > 1.0:
-                warnings.append(f"MR1 PCB size ({bounds['width']} x {bounds['height']} mm) deviates from 80x60 mm.")
+            # 80.0 x 50.0 mm motherboard (top edge set back 10 mm for the FFC
+            # wrap-around clearance into the reader-lid ribbon channel)
+            if abs(bounds["width"] - 80.0) > 1.0 or abs(bounds["height"] - 50.0) > 1.0:
+                warnings.append(f"MR1 PCB size ({bounds['width']} x {bounds['height']} mm) deviates from 80x50 mm.")
 
         elif board_key == "pump":
             # Peristaltic Pump Board: 88.0 x 88.0 mm

@@ -85,7 +85,9 @@ class TestOpenAutoCFD(unittest.TestCase):
         self.assertTrue(mr1_res["valid"])
         self.assertTrue(mr1_res["continuity"]["is_closed"])
         self.assertAlmostEqual(mr1_res["bounds"]["width"], 80.0, delta=1.0)
-        self.assertAlmostEqual(mr1_res["bounds"]["height"], 60.0, delta=1.0)
+        # 50 mm height: top edge set back 10 mm so the FFC can wrap around the
+        # board edge into the reader-lid ribbon channel (see test_ffc_orientation).
+        self.assertAlmostEqual(mr1_res["bounds"]["height"], 50.0, delta=1.0)
 
         # Check Pump controller board parameters
         pump_res = report["boards"]["pump"]

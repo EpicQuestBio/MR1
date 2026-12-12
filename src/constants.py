@@ -260,4 +260,8 @@ WIRE_MOTOR_OD = 2.4     # 24 AWG shielded twisted pair
 WIRE_POGO_OD = 1.2      # 30 AWG shielded
 
 # USB-C Offset
+# J3 (TYPE-C-31-M-12) sits +22.624 mm from board centre in KiCad board space. The MR1
+# board drops in upside down (180 deg about Y: X mirrored), so the housing cutout uses
+# -USB_OFFSET_X. See Housing_Case_Reader back-wall cutout and tests/test_ffc_orientation.py.
 USB_OFFSET_X = 22.624
+USB_C_BODY_H = 3.26      # TYPE-C-31-M-12 body height; plug cavity centred at half this
