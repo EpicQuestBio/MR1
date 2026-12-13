@@ -27,6 +27,7 @@ KiCad 10.0 project for the 4-electrode PTFE/Rogers flow cell interposer. Routes 
 | [Interposer.kicad_prl](Interposer.kicad_prl) | KiCad Local Settings | Project asset: `Interposer.kicad_prl`. |
 | [Interposer.kicad_pro](Interposer.kicad_pro) | KiCad Project Config | KiCad project configuration for the interposer. |
 | [Interposer.kicad_sch](Interposer.kicad_sch) | KiCad Schematic | Schematic for the 4-electrode interposer board. |
+| [Interposer_drc.json](Interposer_drc.json) | JSON Data / Config | Project asset: `Interposer_drc.json`. |
 | [Interposer_edit.kicad_sch](Interposer_edit.kicad_sch) | KiCad Schematic | Project asset: `Interposer_edit.kicad_sch`. |
 | [Interposer_test.kicad_prl](Interposer_test.kicad_prl) | KiCad Local Settings | Project asset: `Interposer_test.kicad_prl`. |
 | [fp-lib-table](fp-lib-table) | Data / Config File | KiCad footprint library table linking project footprint libraries. |

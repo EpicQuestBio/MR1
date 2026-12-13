@@ -7,7 +7,7 @@
 	(title_block
 		(title "MR1 Nanopore Reader - Peristaltic Pump & USB-PD Power Hub")
 		(date "2026-09-30")
-		(rev "1.0")
+		(rev "2.0")
 		(company "MR1 Open Source Project")
 		(comment 1 "Dual USB-C Interface (Host USB-PD Sink + Regulated Clean 5V Output to MR1)")
 		(comment 2 "STM32G431 Control Processor + Dual Honeywell TruStability Pressure Transducers")

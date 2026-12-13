@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "project": "MR1 Nanopore Reader",
+  "boards": {
+    "MR1": {
+      "pcb": "MR1/MR1.kicad_pcb",
+      "sch": "MR1/MR1.kicad_sch",
+      "pro": "MR1/MR1.kicad_pro",
+      "pcb_rev": "B",
+      "release_version": "v1.0.0-rc2",
+      "status": "ordered",
+      "git_tag": "hw-v1.0.0-rc2",
+      "ordered_commit": "4f0ff50",
+      "firmware_dir": "MR1_firmware",
+      "firmware_config": "MR1_firmware/include/config.h",
+      "firmware_rev_macro": "MR1_HW_REV",
+      "firmware_rel_macro": "MR1_HW_RELEASE",
+      "title": "MR1 Main Controller Board",
+      "notes": "80x50 mm shrunk main board; ordered 2026-12-12 at commit 4f0ff50 (tag hw-v1.0.0-rc2)."
+    },
+    "Interposer": {
+      "pcb": "Interposer/Interposer.kicad_pcb",
+      "sch": "Interposer/Interposer.kicad_sch",
+      "pro": "Interposer/Interposer.kicad_pro",
+      "pcb_rev": "1.1",
+      "release_version": "v1.0.0-rc2",
+      "status": "ordered",
+      "git_tag": "hw-v1.0.0-rc2",
+      "ordered_commit": "4f0ff50",
+      "title": "MR1 - PTFE Microfluidic Interposer Board",
+      "notes": "PTFE microfluidic interposer; ordered 2026-12-12 at commit 4f0ff50 (tag hw-v1.0.0-rc2)."
+    },
+    "Amplifier": {
+      "pcb": "Amplifier/Amplifier.kicad_pcb",
+      "sch": "Amplifier/Amplifier.kicad_sch",
+      "pro": "Amplifier/Amplifier.kicad_pro",
+      "pcb_rev": "A",
+      "release_version": "RC1",
+      "status": "in_fab_waiting_parts",
+      "git_tag": "hw-RC1-revA",
+      "ordered_commit": "b764a07",
+      "title": "MR1 Cartridge Amplifier Headstage",
+      "notes": "Waiting for parts to arrive at the board house (RC1 rev A)."
+    },
+    "Pump": {
+      "pcb": "Pump/Pump.kicad_pcb",
+      "sch": "Pump/Pump.kicad_sch",
+      "pro": "Pump/Pump.kicad_pro",
+      "pcb_rev": "2.0",
+      "release_version": "RC1",
+      "status": "prototype",
+      "git_tag": "hw-RC1-revA",
+      "ordered_commit": "b764a07",
+      "firmware_dir": "Pump_firmware",
+      "firmware_config": "Pump_firmware/include/config.h",
+      "firmware_rev_macro": "PUMP_HW_REV",
+      "firmware_rel_macro": "PUMP_HW_RELEASE",
+      "title": "MR1 Nanopore Reader - Peristaltic Pump & USB-PD Power Hub",
+      "notes": "2-layer FR4 Pump + USB-PD controller board."
+    }
+  }
+}

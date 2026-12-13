@@ -872,7 +872,11 @@
       "TIA"
     ]
   ],
-  "text_variables": {},
+  "text_variables": {
+    "BOARD_REV": "A",
+    "HW_RELEASE": "RC1",
+    "GIT_TAG": "hw-RC1-revA"
+  },
   "tuning_profiles": {
     "meta": {
       "version": 0

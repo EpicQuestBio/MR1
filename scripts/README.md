@@ -49,6 +49,7 @@ Universal automation tooling for the MR1 project. Includes multi-domain export m
 | [run_em_analysis.sh](run_em_analysis.sh) | Shell Script | Executes electromagnetic field and crosstalk analysis scripts. |
 | [run_python.sh](run_python.sh) | Shell Script | Venv wrapper script ensuring correct PYTHONPATH and virtual environment execution. |
 | [setup_hybrid_router.sh](setup_hybrid_router.sh) | Shell Script | Configures Java and Freerouting dependencies for automated PCB routing. |
+| [sync_hardware_versions.py](sync_hardware_versions.py) | Python Script / Module | Project asset: `sync_hardware_versions.py`. |
 | [update_u18_max6070.py](update_u18_max6070.py) | Python Script / Module | Component migration utility updating MAX6070 voltage reference footprint and pinout. |
 | [verify_datasheets.py](verify_datasheets.py) | Python Script / Module | Datasheet verification audit script checking all active components against catalog records. |
 | [websocket_bridge.py](websocket_bridge.py) | Python Script / Module | WebSocket bridge translating USB CDC binary frames into browser-compatible float32 telemetry. |

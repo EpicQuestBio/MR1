@@ -16,6 +16,10 @@
 #define PUMP_FW_VERSION_MINOR   0
 #define PUMP_FW_VERSION_PATCH   0
 
+// Hardware Compatibility & Release Identification (synced with hardware_versions.json)
+#define PUMP_HW_REV             "2.0"
+#define PUMP_HW_RELEASE         "RC1"
+
 // I2C Device Addresses (across 3 isolated buses)
 #define I2C_ADDR_ABP1_CIS       0x28    // PRESS_I2C (I2C1): Honeywell ABPDANN015PG2A3 (0..15 psi)
 #define I2C_ADDR_ABP1_TRANS     0x38    // PRESS_I2C (I2C1): Honeywell ABPDANN005PG3A3 (0..5 psi)

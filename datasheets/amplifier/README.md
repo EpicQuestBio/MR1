@@ -24,6 +24,7 @@ Manufacturer technical datasheets for analog front-end semiconductors: LMP7721, 
 | [LMP7721.pdf](LMP7721.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `LMP7721.pdf`. |
 | [LP5907.pdf](LP5907.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `LP5907.pdf`. |
 | [LTC6268.pdf](LTC6268.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `LTC6268.pdf`. |
+| [MAX4564.pdf](MAX4564.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `MAX4564.pdf`. |
 | [MAX6070BAUT25.pdf](MAX6070BAUT25.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `MAX6070BAUT25.pdf`. |
 | [MBR0540.pdf](MBR0540.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `MBR0540.pdf`. |
 | [MMBT3906.pdf](MMBT3906.pdf) | PDF Document | Manufacturer reference datasheet or documentation: `MMBT3906.pdf`. |

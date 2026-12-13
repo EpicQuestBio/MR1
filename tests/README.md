@@ -52,6 +52,7 @@ Comprehensive multi-domain test framework covering 3D CAD geometry and collision
 | [test_stack_spec.py](test_stack_spec.py) | Python Script / Module | Unit tests verifying stackup calculations, clearances, and driven guard rules in stack_spec.py. |
 | [test_thread_profile.py](test_thread_profile.py) | Python Script / Module | Validates M75x8 thread profile dimensions, depth, and pitch. |
 | [test_topology_optimization.py](test_topology_optimization.py) | Python Script / Module | Verifies topology optimization solver setup and convergence. |
+| [test_version_sync.py](test_version_sync.py) | Python Script / Module | Project asset: `test_version_sync.py`. |
 | [test_websocket_bridge.py](test_websocket_bridge.py) | Python Script / Module | Unit tests for WebSocket bridge server and frame batching logic. |
 
 ---

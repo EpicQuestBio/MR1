@@ -4,6 +4,12 @@
 	(generator_version "10.0")
 	(uuid "0fac162c-ca5e-4358-934a-30718aa12176")
 	(paper "USLetter")
+	(title_block
+		(title "MR1 Main Controller Board")
+		(rev "B")
+		(company "Molecular Reality Corp")
+		(comment 1 "Release: v1.0.0-rc2")
+	)
 	(lib_symbols
 		(symbol "Device:C"
 			(pin_numbers

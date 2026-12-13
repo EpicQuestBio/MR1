@@ -732,7 +732,11 @@
       "USB_Interconnect"
     ]
   ],
-  "text_variables": {},
+  "text_variables": {
+    "BOARD_REV": "2.0",
+    "HW_RELEASE": "RC1",
+    "GIT_TAG": "hw-RC1-revA"
+  },
   "tuning_profiles": {
     "meta": {
       "version": 0

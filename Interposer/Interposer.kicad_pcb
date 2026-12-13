@@ -7,6 +7,12 @@
 		(legacy_teardrops no)
 	)
 	(paper "A4")
+	(title_block
+		(title "MR1 - PTFE Microfluidic Interposer Board")
+		(rev "1.1")
+		(company "Molecular Reality Corp")
+		(comment 1 "Release: v1.0.0-rc2")
+	)
 	(layers
 		(0 "F.Cu" signal)
 		(2 "B.Cu" signal)
@@ -7002,4 +7008,16 @@
 		)
 	)
 	(embedded_fonts no)
+	(gr_text "INT REV ${REVISION}"
+		(at 43.7 63.0 0)
+		(layer "F.SilkS")
+		(uuid "a1b2c3d4-0003-4000-8000-000000000003")
+		(effects
+			(font
+				(size 1.0 1.0)
+				(thickness 0.15)
+			)
+		)
+	)
+
 )

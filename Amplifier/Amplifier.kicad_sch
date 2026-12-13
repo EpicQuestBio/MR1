@@ -4,6 +4,12 @@
 	(generator_version "10.0")
 	(uuid "0fac162c-ca5e-4358-934a-30718aa12176")
 	(paper "USLetter")
+	(title_block
+		(title "MR1 Cartridge Amplifier Headstage")
+		(rev "A")
+		(company "Molecular Reality Corp")
+		(comment 1 "Release: RC1")
+	)
 	(lib_symbols
 		(symbol "Connector_Generic_MountingPin:Conn_01x14_MountingPin"
 			(pin_names

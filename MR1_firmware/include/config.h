@@ -14,6 +14,12 @@
 #include <stdint.h>
 
 // =============================================================================
+// Hardware Compatibility & Release Identification (synced with hardware_versions.json)
+// =============================================================================
+#define MR1_HW_REV                 "B"
+#define MR1_HW_RELEASE             "v1.0.0-rc2"
+
+// =============================================================================
 // Sampling & Acquisition Constants
 // =============================================================================
 #define DEFAULT_SAMPLE_RATE_HZ     100000   // 100 kHz continuous throughput

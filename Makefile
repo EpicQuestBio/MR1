@@ -16,8 +16,9 @@ else
 endif
 
 VERSION ?= v1.0.0
+BOARD ?= MR1
 
-.PHONY: all rebuild rebuild-check back-propagate-pcb em-sim sim export export-cad export-kicad export-wiring export-firmware release-gerbers manifest check test test-e2e clean help
+.PHONY: all rebuild rebuild-check back-propagate-pcb em-sim sim export export-cad export-kicad export-wiring export-firmware release-gerbers release-board check-sync manifest check test test-e2e clean help
 
 all: export
 
@@ -51,6 +52,12 @@ export:
 
 release-gerbers:
 	$(PYTHON) scripts/export_manager.py --release-tag $(VERSION)
+
+release-board:
+	$(PYTHON) scripts/export_manager.py --release-board $(BOARD)
+
+check-sync:
+	$(PYTHON) scripts/export_manager.py --check-sync
 
 export-cad:
 	$(PYTHON) scripts/export_manager.py --cad

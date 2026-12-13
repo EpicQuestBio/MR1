@@ -26,8 +26,8 @@ All pin definitions mirror the canonical **KiCad MR1 schematic** (`include/pinou
 | :--- | :--- | :--- | :--- |
 | **ADC_CNV** | GPIO 5 | SPI DMA / Timer | AD40xx Conversion Start trigger |
 | **ADC_SCK** | GPIO 8 | SPI Clock (up to 40 MHz) | AD40xx Serial Clock |
-| **ADC_SDO** | GPIO 6 | SPI MISO / DMA | AD40xx Data Output |
-| **PIN_ROUTE_SEL** | GPIO 7 | Digital Output | Amplifer Readout Route SPDT Switch (`ROUTE_SEL`) |
+| **ADC_SDO** | GPIO 7 | SPI MISO / DMA | AD40xx Data Output (`R27` -> `J7` pin 4) |
+| **PIN_ROUTE_SEL** | GPIO 6 | Digital Output | Amplifier Readout Route SPDT Switch (`ROUTE_SEL`, `R10` -> `J7` pin 5) |
 | **DAC_CS_** | GPIO 12 | SPI Chip Select (Active Low) | MCP4822 DAC Chip Select |
 | **DAC_SCK** | GPIO 11 | SPI Clock (20 MHz) | MCP4822 SPI Bus Clock |
 | **DAC_SDI** | GPIO 10 | SPI MOSI | MCP4822 Serial Data In |
@@ -36,8 +36,8 @@ All pin definitions mirror the canonical **KiCad MR1 schematic** (`include/pinou
 | **USB_DP** | GPIO 20 | Native USB D+ | Direct USB-C receptacle |
 | **PUMP_TX** | GPIO 33 | UART TX (115200 baud) | J22 Pump Connector Pin 2 |
 | **PUMP_RX** | GPIO 47 | UART RX (115200 baud) | J22 Pump Connector Pin 3 |
-| **PG_VSSA / LEAK_SENSE** | GPIO 1 | Digital Input / Fault Monitor | VSSA (-2.49V) Power Good & emergency interlock |
-| **PG_VDDA** | GPIO 2 | Digital Input / Power Good | VDDA (+2.49V) Power Good monitor |
+| **PG_VDDA** | GPIO 1 | Digital Input / Power Good | VDDA (+2.49V) Power Good monitor (`R57`) |
+| **PG_VSSA / LEAK_SENSE** | GPIO 2 | Digital Input / Fault Monitor | VSSA (-2.49V) Power Good & emergency interlock (`R58`) |
 | **PG_CP** | GPIO 3 | Digital Input / Power Good | Charge Pump (LM27762) Power Good monitor |
 | **STATUS_LED** | GPIO 38 | Digital Output | Onboard RGB / status indicator |
 

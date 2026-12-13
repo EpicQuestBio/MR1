@@ -21,9 +21,9 @@
 // =============================================================================
 #define PIN_ADC_CNV          5  // Conversion Start / Chip Select (Net: /Insturmentation/ADC_EN via R36)
 #define PIN_ADC_SCK          8  // Serial Clock up to 40MHz (Net: /Insturmentation/ADC_CLK via R37)
-#define PIN_ADC_SDO          6  // Serial Data Out / MISO (Net: /Insturmentation/ADC_SDO via R10)
+#define PIN_ADC_SDO          7  // Serial Data Out / MISO (Net: /Insturmentation/ADC_SDO via R27)
 #define PIN_ADC_SDI          4  // Serial Data In / MOSI (Net: /Insturmentation/ADC_SDI via R33)
-#define PIN_ROUTE_SEL        7  // Readout Route Multiplexer Select (Net: /Insturmentation/ROUTE_SEL via R27)
+#define PIN_ROUTE_SEL        6  // Readout Route Multiplexer Select (Net: /Insturmentation/ROUTE_SEL via R10)
 
 // =============================================================================
 // Digital-to-Analog Converter (MCP4822 - U9 on Ignition)
@@ -56,8 +56,8 @@
 // =============================================================================
 // Safety & Power Supervision (Power Good Monitors & Fault Interlocks)
 // =============================================================================
-#define PIN_PG_VSSA          1  // Power Good negative supply (Net: /Power/PG_VSSA via R57)
-#define PIN_PG_VDDA          2  // Power Good positive supply (Net: /Power/PG_VDDA via R58)
+#define PIN_PG_VDDA          1  // Power Good positive supply (Net: /Power/PG_VDDA via R57)
+#define PIN_PG_VSSA          2  // Power Good negative supply (Net: /Power/PG_VSSA via R58)
 #define PIN_PG_CP            3  // Power Good charge pump LM27762 (Net: /Power/PG_CP via R59)
 #define PIN_LEAK_SENSE       PIN_PG_VSSA  // VSSA power rail fault trips emergency shutoff
 

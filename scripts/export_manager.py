@@ -563,6 +563,247 @@ def get_git_short_sha():
     return "unknown"
 
 
+def _extract_title_block_rev(text):
+    m = re.search(r'\(title_block\b.*?\(rev\s+"([^"]*)"\)', text, re.S)
+    return m.group(1) if m else None
+
+
+def _extract_c_define(text, macro):
+    m = re.search(rf'^\s*#define\s+{re.escape(macro)}\s+"([^"]*)"', text, re.M)
+    if m:
+        return m.group(1)
+    m_int = re.search(rf'^\s*#define\s+{re.escape(macro)}\s+(\d+)', text, re.M)
+    return int(m_int.group(1)) if m_int else None
+
+
+def _verify_mr1_pinout_against_netlist(kicad_cli, errors):
+    """Verify MR1_firmware/include/pinout.h matches MR1/MR1.kicad_sch netlist."""
+    pinout_path = REPO_ROOT / "MR1_firmware" / "include" / "pinout.h"
+    sch_path = REPO_ROOT / "MR1" / "MR1.kicad_sch"
+    if not (pinout_path.exists() and sch_path.exists() and kicad_cli):
+        return
+
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmpd:
+        net_file = Path(tmpd) / "mr1.net"
+        res = subprocess.run(
+            [kicad_cli, "sch", "export", "netlist", "--format", "kicadsexpr", "-o", str(net_file), str(sch_path)],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0 or not net_file.exists():
+            errors.append(f"Failed to export MR1 schematic netlist for pinout check: {res.stderr.strip()}")
+            return
+        net_text = net_file.read_text(encoding="utf-8")
+
+    # Map each net name -> list of (ref, pin)
+    net_map = {}
+    for m in re.finditer(r'\(net\s+\(code\s+"[^"]+"\)\s+\(name\s+"([^"]+)"\)(.*?)\n\t\t\)', net_text, re.S):
+        nname = m.group(1)
+        nodes = re.findall(r'\(node\s+\(ref\s+"([^"]+)"\)\s+\(pin\s+"([^"]+)"\)', m.group(2))
+        net_map[nname] = nodes
+
+    # Map GPIO number -> list of target nets (via series resistors or direct)
+    expected_gpio_nets = {
+        "PIN_ADC_CNV": "/Insturmentation/ADC_EN",
+        "PIN_ADC_SCK": "/Insturmentation/ADC_CLK",
+        "PIN_ADC_SDO": "/Insturmentation/ADC_SDO",
+        "PIN_ADC_SDI": "/Insturmentation/ADC_SDI",
+        "PIN_ROUTE_SEL": "/Insturmentation/ROUTE_SEL",
+        "PIN_DAC_CS": "/Ignition/CS_",
+        "PIN_DAC_SCK": "/Ignition/SCK",
+        "PIN_DAC_SDI": "/Ignition/SDI",
+        "PIN_DAC_LDAC": "/Ignition/LDAC_",
+        "PIN_USB_DM": "/Power/D-",
+        "PIN_USB_DP": "/Power/D+",
+        "PIN_PG_VDDA": "/Power/PG_VDDA",
+        "PIN_PG_VSSA": "/Power/PG_VSSA",
+        "PIN_PG_CP": "/Power/PG_CP",
+        "PIN_PUMP_TX": None,  # direct J22 pin 2
+        "PIN_PUMP_RX": None,  # direct J22 pin 3
+    }
+
+    pinout_txt = pinout_path.read_text(encoding="utf-8")
+    for macro, target_net in expected_gpio_nets.items():
+        gpio = _extract_c_define(pinout_txt, macro)
+        if gpio is None:
+            errors.append(f"MR1 pinout.h missing #define {macro}")
+            continue
+        gpio_net = f"/Microcontroller/GPIO{gpio}"
+        nodes = net_map.get(gpio_net, [])
+        if target_net is None:
+            expected_j22_pin = "2" if macro == "PIN_PUMP_TX" else "3"
+            if ("J22", expected_j22_pin) not in nodes:
+                errors.append(f"{macro}=GPIO{gpio} not connected to J22 pin {expected_j22_pin} in MR1.kicad_sch (nodes={nodes})")
+        else:
+            target_nodes = net_map.get(target_net, [])
+            # Connected directly or through a 2-pin resistor/ferrite
+            gpio_refs = {r for r, _ in nodes if r != "U8"}
+            target_refs = {r for r, _ in target_nodes}
+            if not (gpio_refs & target_refs) and gpio_net != target_net:
+                errors.append(f"{macro}=GPIO{gpio} ({gpio_net}) does not reach {target_net} in MR1.kicad_sch")
+
+
+def verify_version_sync(verbose=True):
+    """Verify hardware_versions.json matches KiCad PCBs, schematics, project vars, firmware, and docs."""
+    versions_path = REPO_ROOT / "hardware_versions.json"
+    if not versions_path.exists():
+        print("  [FAIL] hardware_versions.json missing at repository root.")
+        return False
+
+    data = json.loads(versions_path.read_text(encoding="utf-8"))
+    errors = []
+
+    for board, meta in data.get("boards", {}).items():
+        rev = meta["pcb_rev"]
+        rel = meta["release_version"]
+        tag = meta["git_tag"]
+
+        pcb_path = REPO_ROOT / meta["pcb"]
+        sch_path = REPO_ROOT / meta["sch"]
+        pro_path = REPO_ROOT / meta["pro"]
+
+        if not pcb_path.exists():
+            errors.append(f"{board}: missing PCB {meta['pcb']}")
+        else:
+            pcb_txt = pcb_path.read_text(encoding="utf-8")
+            pcb_rev = _extract_title_block_rev(pcb_txt)
+            if pcb_rev != rev:
+                errors.append(f"{board}: PCB title_block rev={pcb_rev!r} != expected {rev!r}")
+            if "${REVISION}" not in pcb_txt:
+                errors.append(f"{board}: PCB silkscreen missing ${{REVISION}} text variable")
+
+        if not sch_path.exists():
+            errors.append(f"{board}: missing schematic {meta['sch']}")
+        else:
+            sch_rev = _extract_title_block_rev(sch_path.read_text(encoding="utf-8"))
+            if sch_rev != rev:
+                errors.append(f"{board}: Schematic title_block rev={sch_rev!r} != expected {rev!r}")
+
+        if not pro_path.exists():
+            errors.append(f"{board}: missing project {meta['pro']}")
+        else:
+            tv = json.loads(pro_path.read_text(encoding="utf-8")).get("text_variables", {})
+            if tv.get("BOARD_REV") != rev:
+                errors.append(f"{board}: .kicad_pro BOARD_REV={tv.get('BOARD_REV')!r} != {rev!r}")
+            if tv.get("HW_RELEASE") != rel:
+                errors.append(f"{board}: .kicad_pro HW_RELEASE={tv.get('HW_RELEASE')!r} != {rel!r}")
+            if tv.get("GIT_TAG") != tag:
+                errors.append(f"{board}: .kicad_pro GIT_TAG={tv.get('GIT_TAG')!r} != {tag!r}")
+
+        fw_cfg = meta.get("firmware_config")
+        if fw_cfg:
+            fw_path = REPO_ROOT / fw_cfg
+            if not fw_path.exists():
+                errors.append(f"{board}: missing firmware config {fw_cfg}")
+            else:
+                fw_txt = fw_path.read_text(encoding="utf-8")
+                fw_rev = _extract_c_define(fw_txt, meta["firmware_rev_macro"])
+                fw_rel = _extract_c_define(fw_txt, meta["firmware_rel_macro"])
+                if fw_rev != rev:
+                    errors.append(f"{board}: {fw_cfg} {meta['firmware_rev_macro']}={fw_rev!r} != {rev!r}")
+                if fw_rel != rel:
+                    errors.append(f"{board}: {fw_cfg} {meta['firmware_rel_macro']}={fw_rel!r} != {rel!r}")
+
+    # Check MR1 firmware README pinout table matches pinout.h
+    mr1_pinout = REPO_ROOT / "MR1_firmware" / "include" / "pinout.h"
+    mr1_readme = REPO_ROOT / "MR1_firmware" / "README.md"
+    if mr1_pinout.exists() and mr1_readme.exists():
+        p_txt = mr1_pinout.read_text(encoding="utf-8")
+        r_txt = mr1_readme.read_text(encoding="utf-8")
+        route_gpio = _extract_c_define(p_txt, "PIN_ROUTE_SEL")
+        sdo_gpio = _extract_c_define(p_txt, "PIN_ADC_SDO")
+        if f"**PIN_ROUTE_SEL** | GPIO {route_gpio}" not in r_txt:
+            errors.append(f"MR1_firmware/README.md PIN_ROUTE_SEL does not match pinout.h (GPIO {route_gpio})")
+        if f"**ADC_SDO** | GPIO {sdo_gpio}" not in r_txt:
+            errors.append(f"MR1_firmware/README.md ADC_SDO does not match pinout.h (GPIO {sdo_gpio})")
+
+    _verify_mr1_pinout_against_netlist(find_kicad_cli(), errors)
+
+    if errors:
+        print("  [FAIL] Hardware/Firmware/Doc version & pinout sync check failed:")
+        for e in errors:
+            print(f"    - {e}")
+        return False
+
+    if verbose:
+        print("  [OK] Version & KiCad-to-firmware/doc sync verified for all 4 boards.")
+    return True
+
+
+def archive_board_release(board_name, verbose=True):
+    """Bundle a single board's fabrication deliverables into releases/<board>/<rev>_<release>/."""
+    versions_path = REPO_ROOT / "hardware_versions.json"
+    data = json.loads(versions_path.read_text(encoding="utf-8"))
+    if board_name not in data.get("boards", {}):
+        raise ValueError(f"Unknown board '{board_name}'. Expected one of: {list(data.get('boards', {}).keys())}")
+
+    meta = data["boards"][board_name]
+    rev = meta["pcb_rev"]
+    rel = meta["release_version"]
+    sha = get_git_short_sha()
+
+    if verbose:
+        print(f"\n[RELEASE] Archiving per-PCB release for {board_name} (rev {rev}, {rel})...")
+
+    if not verify_version_sync(verbose=verbose):
+        return False
+
+    export_kicad(verbose=verbose)
+
+    release_dir = REPO_ROOT / "releases" / board_name / f"rev{rev}_{rel}"
+    release_dir.mkdir(parents=True, exist_ok=True)
+    release_files = []
+
+    src_zip = EXPORTS_DIR / f"{board_name}_Gerbers.zip"
+    if src_zip.exists():
+        dst_zip = release_dir / f"{board_name}_Gerbers_rev{rev}_{sha}.zip"
+        shutil.copy2(src_zip, dst_zip)
+        release_files.append(dst_zip)
+
+    bom_src = EXPORTS_DIR / "bom" / f"{board_name}_BOM.csv"
+    if bom_src.exists():
+        dst_bom = release_dir / f"{board_name}_BOM_rev{rev}_{sha}.csv"
+        shutil.copy2(bom_src, dst_bom)
+        release_files.append(dst_bom)
+
+    sch_src = EXPORTS_DIR / "schematics" / f"{board_name}.pdf"
+    if sch_src.exists():
+        dst_sch = release_dir / f"{board_name}_Schematic_rev{rev}_{sha}.pdf"
+        shutil.copy2(sch_src, dst_sch)
+        release_files.append(dst_sch)
+
+    cpl_src = EXPORTS_DIR / f"pos_{board_name.lower()}" / f"{board_name}_CPL.csv"
+    if cpl_src.exists():
+        dst_cpl = release_dir / f"{board_name}_CPL_rev{rev}_{sha}.csv"
+        shutil.copy2(cpl_src, dst_cpl)
+        release_files.append(dst_cpl)
+
+    notes_path = release_dir / "RELEASE_NOTES.md"
+    notes_path.write_text(
+        f"# {board_name} Hardware Release: rev {rev} ({rel})\n\n"
+        f"- **Status:** {meta['status']}\n"
+        f"- **Git Tag:** `{meta['git_tag']}`\n"
+        f"- **Commit:** `{sha}`\n"
+        f"- **Notes:** {meta['notes']}\n",
+        encoding="utf-8",
+    )
+    release_files.append(notes_path)
+
+    sha256_path = release_dir / "SHA256SUMS.txt"
+    with open(sha256_path, "w", encoding="utf-8") as fh:
+        for fpath in sorted(release_files):
+            h = hashlib.sha256()
+            with open(fpath, "rb") as sf:
+                while chunk := sf.read(65536):
+                    h.update(chunk)
+            fh.write(f"{h.hexdigest()}  {fpath.name}\n")
+
+    if verbose:
+        print(f"  [OK] Per-PCB release created -> {release_dir.relative_to(REPO_ROOT)}")
+    return True
+
+
 def archive_release(version, verbose=True):
     """Bundle board Gerbers, drill, and BOM into a release archive with SHA256SUMS.txt."""
     if verbose:
@@ -680,6 +921,7 @@ def generate_manifest(verbose=True):
     manifest = {
         "project": "MR1 / MR1 Nanopore Reader",
         "generated_at": datetime.utcnow().isoformat() + "Z",
+        "hardware_versions": json.loads((REPO_ROOT / "hardware_versions.json").read_text(encoding="utf-8")).get("boards", {}) if (REPO_ROOT / "hardware_versions.json").exists() else {},
         "deliverables": {}
     }
 
@@ -748,16 +990,29 @@ def main():
     parser.add_argument("--manifest", action="store_true", help="Generate exports/manifest.json")
     parser.add_argument("--check", action="store_true", help="Validate existing exports integrity")
     parser.add_argument("--drc", action="store_true", help="Run KiCad DRC on all project boards")
+    parser.add_argument("--check-sync", dest="check_sync", action="store_true", help="Verify KiCad, firmware, and doc version/pinout sync")
     parser.add_argument("--release-tag", "--archive-release", dest="release_tag", metavar="VERSION", type=str, help="Bundle and lock release Gerbers in releases/<version>/")
+    parser.add_argument("--release-board", dest="release_board", metavar="BOARD", type=str, help="Bundle a single PCB release in releases/<BOARD>/rev<REV>_<REL>/")
 
     args = parser.parse_args()
 
-    if args.drc and not (args.all or args.cad or args.footprints or args.kicad or args.wiring or args.firmware or args.manifest or args.check or args.release_tag):
+    if args.check_sync and not (args.all or args.cad or args.footprints or args.kicad or args.wiring or args.firmware or args.manifest or args.check or args.release_tag or args.release_board):
+        ok = verify_version_sync(verbose=True)
+        sys.exit(0 if ok else 1)
+
+    if args.drc and not (args.all or args.cad or args.footprints or args.kicad or args.wiring or args.firmware or args.manifest or args.check or args.release_tag or args.release_board):
         run_drc_check()
         sys.exit(0)
 
+    if args.release_board:
+        EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        ok = archive_board_release(args.release_board)
+        sys.exit(0 if ok else 1)
+
     if args.release_tag:
         EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
+        if not verify_version_sync(verbose=True):
+            sys.exit(1)
         archive_release(args.release_tag)
         sys.exit(0)
 
@@ -770,6 +1025,10 @@ def main():
     print("=================================================================")
     print("  MR1 Nanopore Reader - Project Deliverables Exporter")
     print("=================================================================")
+
+    if args.all or args.kicad or args.firmware or args.check_sync:
+        if not verify_version_sync(verbose=True):
+            sys.exit(1)
 
     if args.all or args.cad:
         export_cad()
