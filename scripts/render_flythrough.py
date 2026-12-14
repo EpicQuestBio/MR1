@@ -276,33 +276,66 @@ def transform_mesh(mesh, final_pos, explode_offset, final_rot=0.0, explode_rot=1
     m.translate(pos, inplace=True)
     return m
 
+_BASE_MESH_CACHE = None
+
+
+def _get_base_meshes():
+    """Build and tessellate all static CAD meshes once across all animation frames."""
+    global _BASE_MESH_CACHE
+    if _BASE_MESH_CACHE is None:
+        _BASE_MESH_CACHE = {
+            "pump_case": shape_to_pv_mesh(Housing_Pump_Case()),
+            "pump_lid": shape_to_pv_mesh(Housing_Pump_Lid()),
+            "reader_case": shape_to_pv_mesh(Housing_Case_Reader()),
+            "reader_lid": shape_to_pv_mesh(Housing_Lid_Reader()),
+            "cap_inner": shape_to_pv_mesh(Torque_Cap_Inner()),
+            "cap_outer": shape_to_pv_mesh(Torque_Cap_Outer()),
+            "bpp": shape_to_pv_mesh(Bottom_Pusher_Plate()),
+            "p1": shape_to_pv_mesh(Plate_1_Base_Hex()),
+            "g1": shape_to_pv_mesh(Fitted_Amplifier_Gasket()),
+            "pcb_amp": shape_to_pv_mesh(PCB_Rigid_Active()),
+            "pcb_reader": shape_to_pv_mesh(PCB_Main_Reader()),
+            "g2": shape_to_pv_mesh(Cast_Nanopore_Wafer_Gasket()),
+            "p3": shape_to_pv_mesh(Plate_3_Top_Hex()),
+            "puck": shape_to_pv_mesh(Pressure_Puck()),
+            "wafer": create_nanopore_wafer_mesh(),
+            "ic": create_lmp7721_ic_mesh(),
+            "pogo": create_pogo_pin_mesh(),
+            "usbc": create_usbc_receptacle_mesh(),
+            "tubes": shape_to_pv_mesh(route_tubing()),
+            "wires": shape_to_pv_mesh(route_wiring()),
+        }
+    return {k: v.copy() for k, v in _BASE_MESH_CACHE.items()}
+
+
 def build_reverse_explosion_scene(progress):
     """
     Generates all MR1 system components (housing, stack, tubing, wiring, and PCB components)
     interpolated at assembly state progress t in [0.0, 1.0].
     """
     components = []
+    m = _get_base_meshes()
 
-    pump_case_m = shape_to_pv_mesh(Housing_Pump_Case())
-    pump_lid_m = shape_to_pv_mesh(Housing_Pump_Lid())
-    reader_case_m = shape_to_pv_mesh(Housing_Case_Reader())
-    reader_lid_m = shape_to_pv_mesh(Housing_Lid_Reader())
-    cap_inner_m = shape_to_pv_mesh(Torque_Cap_Inner())
-    cap_outer_m = shape_to_pv_mesh(Torque_Cap_Outer())
+    pump_case_m = m["pump_case"]
+    pump_lid_m = m["pump_lid"]
+    reader_case_m = m["reader_case"]
+    reader_lid_m = m["reader_lid"]
+    cap_inner_m = m["cap_inner"]
+    cap_outer_m = m["cap_outer"]
 
-    bpp_m = shape_to_pv_mesh(Bottom_Pusher_Plate())
-    p1_m = shape_to_pv_mesh(Plate_1_Base_Hex())
-    g1_m = shape_to_pv_mesh(Fitted_Amplifier_Gasket())
-    pcb_amp_m = shape_to_pv_mesh(PCB_Rigid_Active())
-    pcb_reader_m = shape_to_pv_mesh(PCB_Main_Reader())
-    g2_m = shape_to_pv_mesh(Cast_Nanopore_Wafer_Gasket())
-    p3_m = shape_to_pv_mesh(Plate_3_Top_Hex())
-    puck_m = shape_to_pv_mesh(Pressure_Puck())
-    wafer_m = create_nanopore_wafer_mesh()
+    bpp_m = m["bpp"]
+    p1_m = m["p1"]
+    g1_m = m["g1"]
+    pcb_amp_m = m["pcb_amp"]
+    pcb_reader_m = m["pcb_reader"]
+    g2_m = m["g2"]
+    p3_m = m["p3"]
+    puck_m = m["puck"]
+    wafer_m = m["wafer"]
 
-    ic_m = create_lmp7721_ic_mesh()
-    pogo_m = create_pogo_pin_mesh()
-    usbc_m = create_usbc_receptacle_mesh()
+    ic_m = m["ic"]
+    pogo_m = m["pogo"]
+    usbc_m = m["usbc"]
 
     reader_z_base = PUMP_H + PUMP_LID_THICK + 5.0
     z_cap = reader_z_base + READER_LID_THICK + READER_LID_THICK/2.0 + NECK_H - 10.0
@@ -339,8 +372,8 @@ def build_reverse_explosion_scene(progress):
     components.append((transform_mesh(wafer_m, (0, 0, pcb_z + 0.4), (0, 0, 250), explode_rot=720, progress=progress), MATERIALS['silicon_wafer']))
 
     if progress > 0.6:
-        tubes_m = shape_to_pv_mesh(route_tubing())
-        wires_m = shape_to_pv_mesh(route_wiring())
+        tubes_m = m["tubes"]
+        wires_m = m["wires"]
         alpha_route = (progress - 0.6) / 0.4
         components.append((transform_mesh(tubes_m, (0, 0, 0), (0, 0, 0), progress=alpha_route), MATERIALS['tubing_clear']))
         components.append((transform_mesh(wires_m, (0, 0, 0), (0, 0, 0), progress=alpha_route), MATERIALS['wiring_copper']))

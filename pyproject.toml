@@ -18,6 +18,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+renders = [
+    "pyvista>=0.43.0",
+    "imageio>=2.31.0",
+    "imageio-ffmpeg>=0.4.9"
+]
 simulation = [
     "torch",
     "dl4to"

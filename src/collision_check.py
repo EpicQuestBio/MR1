@@ -328,14 +328,14 @@ def run_standoff_clearance_check():
     # Recreate the 4 standoff cylinders at their assembly positions
     # Housing_Case_Reader is placed at Z = PUMP_H + PUMP_LID_THICK + 5.0 in full assembly
     reader_z_base = PUMP_H + PUMP_LID_THICK + 5.0
-    standoff_h = 5.0
+    standoff_h = READER_STANDOFF_H
     standoff_r = 6.0 / 2.0
     # Z origin in Housing_Case_Reader: base at -READER_CASE_H/2.0 + WALL
     standoff_z = reader_z_base + (-READER_CASE_H / 2.0 + WALL + standoff_h / 2.0)
 
     standoff_positions = []
     for mx in [-35.0, 35.0]:
-        for my in [-25.0, 25.0]:
+        for my in [-15.0, 25.0]:
             standoff_positions.append((mx, my, standoff_z))
 
     # Build isolated standoff solids

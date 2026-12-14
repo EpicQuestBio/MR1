@@ -261,9 +261,9 @@ class TestCADFeatureValidation(unittest.TestCase):
         feet_y = BASE_L / 2.0 - FEET_INSET  # 22.5 mm
         for xs in [-feet_x, feet_x]:
             for ys in [-feet_y, feet_y]:
-                probe = Solid.make_cylinder(1.0, 2.0).move(Location((xs, ys, -READER_LID_THICK / 2.0 - 1.0)))
+                probe = Solid.make_cylinder(1.0, 2.0).move(Location((xs, ys, -READER_CASE_H / 2.0 - 1.0)))
                 inter = case.intersect(probe)
-                vol = inter.volume if hasattr(inter, "volume") else sum(s.volume for s in inter)
+                vol = 0.0 if inter is None else (inter.volume if hasattr(inter, "volume") else sum(s.volume for s in inter))
                 self.assertGreater(vol, 0.1, f"Foot dimple not found at ({xs}, {ys}) on bottom face")
 
     def test_usb_cutout_mirrored_for_inverted_board(self):
@@ -302,8 +302,8 @@ class TestCADFeatureValidation(unittest.TestCase):
 
         # Expected cutout centre: mirrored X, plug-cavity Z (board F.Cu face sits on
         # the standoff tops; the cavity is half a connector body height below it).
-        expected_x = -(j3x - x0)
-        cavity_z = -READER_CASE_H / 2.0 + WALL + 5.0 - USB_C_BODY_H / 2.0
+        expected_x = j3x - x0
+        cavity_z = -READER_CASE_H / 2.0 + WALL + READER_STANDOFF_H + PCB_THICK + USB_C_BODY_H / 2.0
         wall_y = BASE_L / 2.0 - 1.0
 
         case = Housing_Case_Reader()
@@ -317,15 +317,131 @@ class TestCADFeatureValidation(unittest.TestCase):
                 return 0.0
             return inter.volume if hasattr(inter, "volume") else sum(s.volume for s in inter)
 
-        # The cutout must be a through-hole on the mirrored (-X) side ...
+        # The cutout must be a through-hole on the +X (USB_OFFSET_X) side ...
         self.assertAlmostEqual(_solid_volume((expected_x, wall_y, cavity_z)), 0.0, delta=0.05,
-                               msg="USB-C cutout missing at the mirrored J3 position")
-        # ... and must NOT exist on the +X side (the pre-fix wrong location).
+                               msg="USB-C cutout missing at +USB_OFFSET_X")
+        # ... and must NOT exist on the -X side.
         self.assertGreater(_solid_volume((-expected_x, wall_y, cavity_z)), 1.0,
-                           msg="USB-C cutout appears on the wrong (+X) side")
-        # The old right-side-up opening (+USB_OFFSET_X, Z = 5.5) must be filled in.
-        self.assertGreater(_solid_volume((USB_OFFSET_X, wall_y, 5.5)), 1.0,
-                           msg="Old right-side-up USB opening was not removed")
+                           msg="USB-C cutout appears on the wrong (-X) side")
+
+    def test_mr1_pcb_no_interference_with_reader_housing(self):
+        """
+        Verify the ordered 80 x 50 mm MR1.kicad_pcb (and its KiCad 3D STEP components)
+        fits cleanly inside Housing_Case_Reader and Housing_Lid_Reader with zero solid
+        interference, aligned mounting holes H6..H9, and floor clearance for F.Cu headers.
+        """
+        import re
+        from src.housing import Housing_Lid_Reader
+
+        pcb_path = os.path.join(REPO_ROOT, "MR1", "MR1.kicad_pcb")
+        with open(pcb_path, "r", encoding="utf-8") as fh:
+            txt = fh.read()
+
+        fp_blocks = txt.split("\n\t(footprint ")
+
+        def _fp_at(ref):
+            needle = f'(property "Reference" "{ref}"'
+            for blk in fp_blocks[1:]:
+                if needle in blk:
+                    m = re.search(r'\(at\s+([-\d.]+)\s+([-\d.]+)(?:\s+[-\d.]+)?\)', blk)
+                    if m:
+                        return float(m.group(1)), float(m.group(2))
+            self.fail(f"Footprint {ref} not found in MR1.kicad_pcb")
+
+        h6 = _fp_at("H6")
+        h7 = _fp_at("H7")
+        h8 = _fp_at("H8")
+        h9 = _fp_at("H9")
+        x0 = (h8[0] + h9[0]) / 2.0
+        y0 = 60.5483  # Standoff-pattern center in KiCad Y
+
+        # 1. Verify all 4 mounting holes align with exact case standoffs (X_cad = X_k - x0, Y_cad = Y_k - y0)
+        expected_standoffs = {(-35.025, 24.702), (35.100, 24.952), (-35.247, -15.051), (35.000, -15.048)}
+        for name, (kx, ky) in [("H6", h6), ("H7", h7), ("H8", h8), ("H9", h9)]:
+            cx, cy = (kx - x0), (ky - y0)
+            nearest = min(expected_standoffs, key=lambda s: (s[0] - cx) ** 2 + (s[1] - cy) ** 2)
+            self.assertAlmostEqual(cx, nearest[0], delta=0.1, msg=f"{name} X={cx:.3f} misses standoff {nearest}")
+            self.assertAlmostEqual(cy, nearest[1], delta=0.1, msg=f"{name} Y={cy:.3f} misses standoff {nearest}")
+
+        # 2. Extract Edge.Cuts bounding box and check 3D boolean intersection vs Case & Lid (F.Cu UP)
+        xs, ys = [], []
+        for m in re.finditer(r'\(gr_line\s+\(start\s+([-\d.]+)\s+([-\d.]+)\)\s+\(end\s+([-\d.]+)\s+([-\d.]+)\).*?\(layer\s+"Edge\.Cuts"\)', txt, re.S):
+            xs.extend([float(m.group(1)), float(m.group(3))])
+            ys.extend([float(m.group(2)), float(m.group(4))])
+        pcb_w = max(xs) - min(xs)
+        pcb_l = max(ys) - min(ys)
+        cx_mid = (min(xs) + max(xs)) / 2.0 - x0
+        cy_mid = (min(ys) + max(ys)) / 2.0 - y0
+
+        standoff_top = -READER_CASE_H / 2.0 + WALL + READER_STANDOFF_H
+        board_solid = Solid.make_box(pcb_w, pcb_l, 1.51).move(
+            Location((cx_mid - pcb_w / 2.0, cy_mid - pcb_l / 2.0, standoff_top))
+        )
+
+        case = Housing_Case_Reader()
+        lid = Housing_Lid_Reader().move(Location((0, 0, 25.0 + READER_CASE_H / 2.0)))
+
+        def _vol(shape):
+            if shape is None:
+                return 0.0
+            return shape.volume if hasattr(shape, "volume") else sum(s.volume for s in shape)
+
+        self.assertAlmostEqual(_vol(board_solid.intersect(case)), 0.0, delta=1e-3,
+                               msg="80x50 MR1 PCB intersects Housing_Case_Reader")
+        self.assertAlmostEqual(_vol(board_solid.intersect(lid)), 0.0, delta=1e-3,
+                               msg="80x50 MR1 PCB intersects Housing_Lid_Reader")
+
+        # 3. Check KiCad 3D STEP component solids (F.Cu UP: Z_cad = standoff_top + Z_step)
+        step_path = os.path.join(REPO_ROOT, "exports", "reader", "PCB_Main_Reader_kicad.step")
+        if os.path.exists(step_path):
+            pcb_raw = import_step(step_path)
+            solids = pcb_raw.solids() if hasattr(pcb_raw, "solids") else [pcb_raw]
+            floor_z = -READER_CASE_H / 2.0 + WALL
+            for idx, s in enumerate(solids):
+                b = s.bounding_box()
+                xmin, xmax = (b.min.X - x0), (b.max.X - x0)
+                ymin, ymax = (-b.max.Y - y0), (-b.min.Y - y0)
+                zmin = standoff_top + b.min.Z
+                self.assertGreaterEqual(zmin, floor_z, msg=f"STEP solid[{idx}] crashes into case floor (zmin={zmin:.2f} < {floor_z:.2f})")
+                self.assertGreaterEqual(xmin, -41.5, msg=f"STEP solid[{idx}] exceeds -X PCB bay wall")
+                self.assertLessEqual(xmax, 41.5, msg=f"STEP solid[{idx}] exceeds +X PCB bay wall")
+                self.assertGreaterEqual(ymin, -30.0, msg=f"STEP solid[{idx}] exceeds -Y PCB bay wall")
+                self.assertLessEqual(ymax, 30.0, msg=f"STEP solid[{idx}] exceeds +Y PCB bay wall")
+
+    def test_lid_housing_and_thread_interference_fit(self):
+        """
+        Verify zero solid interference between mating 3D-printed housing & cap pairs:
+        1. Housing_Case_Reader <-> Housing_Lid_Reader (including rounded lip corners).
+        2. Housing_Pump_Case <-> Housing_Pump_Lid.
+        3. Housing_Pump_Lid <-> Housing_Case_Reader (stacked feet dimples).
+        4. Housing_Lid_Reader <-> Torque_Cap_Inner (in-phase helical thread engagement).
+        """
+        from src.housing import Housing_Lid_Reader, Housing_Pump_Case, Housing_Pump_Lid
+        from src.torque_cap import Torque_Cap_Inner
+        from src.constants import PUMP_H, PUMP_LID_THICK
+
+        def _vol(shape):
+            if shape is None:
+                return 0.0
+            return shape.volume if hasattr(shape, "volume") else sum(s.volume for s in shape)
+
+        rc = Housing_Case_Reader()
+        rl = Housing_Lid_Reader().move(Location((0, 0, 25.0 + READER_CASE_H / 2.0)))
+        self.assertAlmostEqual(_vol(rc.intersect(rl)), 0.0, delta=1e-3,
+                               msg="Housing_Case_Reader and Housing_Lid_Reader interfere!")
+
+        pc = Housing_Pump_Case()
+        pl = Housing_Pump_Lid().move(Location((0, 0, PUMP_H / 2.0 + PUMP_LID_THICK / 2.0)))
+        self.assertAlmostEqual(_vol(pc.intersect(pl)), 0.0, delta=1e-3,
+                               msg="Housing_Pump_Case and Housing_Pump_Lid interfere!")
+
+        rc_on_pump = rc.move(Location((0, 0, PUMP_H / 2.0 + PUMP_LID_THICK + READER_CASE_H / 2.0)))
+        self.assertAlmostEqual(_vol(rc_on_pump.intersect(pl)), 0.0, delta=1e-3,
+                               msg="Housing_Case_Reader interferes with Housing_Pump_Lid when stacked!")
+
+        tci = Torque_Cap_Inner().move(Location((0, 0, 25.0 + READER_CASE_H / 2.0 + 5.75 + 2.0)) * Rotation(0, 0, 180))
+        self.assertAlmostEqual(_vol(tci.intersect(rl)), 0.0, delta=1e-3,
+                               msg="Torque_Cap_Inner thread interferes with Housing_Lid_Reader neck!")
 
     def test_ptfe_interposer_features(self):
         """

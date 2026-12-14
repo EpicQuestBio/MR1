@@ -195,7 +195,9 @@ def Housing_Case_Reader():
                 with Locations((fx, fy, fz)):
                     insert(dimple_solid, mode=Mode.ADD)
 
-        # Hollow out
+        # Hollow out: upper 2.6 mm keeps 80 x 60 mm lid-lip seat; lower PCB bay widens
+        # to 83 x 60 mm (1.0 mm corner fillets) via a 45-deg self-supporting lofted
+        # transition (1.5 mm Z height) so there is zero 90-deg print overhang lip.
         with BuildPart(mode=Mode.PRIVATE) as bucket:
             Box(BASE_W - 2*WALL, BASE_L - 2*WALL, case_h)
             bedges = bucket.edges().filter_by(Axis.Z)
@@ -204,45 +206,47 @@ def Housing_Case_Reader():
         with Locations((0, 0, WALL)):
             insert(bucket.part, mode=Mode.SUBTRACT)
 
+        pcb_bay_top = case_h / 2.0 - 4.1
+        pcb_bay_floor = -case_h / 2.0 + WALL
+        pcb_bay_h = pcb_bay_top - pcb_bay_floor
+        with BuildPart(mode=Mode.PRIVATE) as pcb_bay:
+            Box(BASE_W - 2*WALL + 3.0, BASE_L - 2*WALL, pcb_bay_h)
+            p_edges = pcb_bay.edges().filter_by(Axis.Z)
+            if p_edges:
+                fillet(p_edges, radius=1.0)
+        with Locations((0, 0, (pcb_bay_top + pcb_bay_floor) / 2.0)):
+            insert(pcb_bay.part, mode=Mode.SUBTRACT)
+
+        # 45-deg self-supporting transition from 83 x 60 mm bay up to 80 x 60 mm lid seat
+        with BuildPart(mode=Mode.PRIVATE) as bay_chamfer:
+            with BuildSketch(Plane.XY.offset(pcb_bay_top)):
+                RectangleRounded(BASE_W - 2*WALL + 3.0, BASE_L - 2*WALL, 1.0)
+            with BuildSketch(Plane.XY.offset(pcb_bay_top + 1.5)):
+                RectangleRounded(BASE_W - 2*WALL, BASE_L - 2*WALL, 2.0)
+            loft()
+        insert(bay_chamfer.part, mode=Mode.SUBTRACT)
+
         # Top outer rim fillet
         t_edges = [e for e in p.edges() if abs(e.center().Z - (case_h/2.0)) < 0.01 and e.geom_type == GeomType.LINE and (abs(e.center().X) > 40 or abs(e.center().Y) > 40)]
         if t_edges:
             fillet(t_edges, radius=1.0)
 
-        # Feet Dimples (Truncated sphere)
-        with BuildPart(mode=Mode.PRIVATE) as dimple_tpl:
-            Sphere(radius=13.0/2.0)
-            with Locations((0, 0, -3.5/2.0 + 0.1/2.0)):
-                Cylinder(radius=15.0/2.0, height=3.5 + 0.1, mode=Mode.INTERSECT)
-        dimple_shape = dimple_tpl.part
-
-        for x_sign in [-1, 1]:
-            for y_sign in [-1, 1]:
-                loc = Location((x_sign * (BASE_W/2.0 - FEET_INSET), y_sign * (BASE_L/2.0 - FEET_INSET), -READER_LID_THICK/2.0))
-                insert(dimple_shape.moved(loc), mode=Mode.ADD)
-
-        # PCB Standoffs (Floor / Bottom Lid)
-        standoff_h = 5.0
+        # PCB Standoffs (Floor / Bottom Lid) aligned to exact MR1.kicad_pcb H6..H9 coords
+        # (F.Cu UP: X_cad = X_k - X0, Y_cad = Y_k - Y0)
+        standoff_h = READER_STANDOFF_H
         standoff_center_z = -case_h/2.0 + WALL + standoff_h/2.0
-        for mx in [-35.0, 35.0]:
-            for my in [-25.0, 25.0]:
-                with Locations((mx, my, standoff_center_z)):
-                    Cylinder(radius=6.0/2.0, height=standoff_h, mode=Mode.ADD)
-                    Cylinder(radius=(2.5 - TOLERANCE)/2.0, height=standoff_h + 2.0, mode=Mode.SUBTRACT)
+        for mx, my in [(-35.025, 24.702), (35.100, 24.952), (-35.247, -15.051), (35.000, -15.048)]:
+            with Locations((mx, my, standoff_center_z)):
+                Cylinder(radius=6.0/2.0, height=standoff_h, mode=Mode.ADD)
+                Cylinder(radius=(2.5 - TOLERANCE)/2.0, height=standoff_h + 2.0, mode=Mode.SUBTRACT)
 
         # Back Wall Connectivity (single USB-C through-cutout for J3)
-        # The MR1 board drops in UPSIDE DOWN (180 deg about the Y axis: X mirrored, Z flipped),
-        # exactly like the FFC/J7 mapping in tests/test_ffc_orientation.py (X_cad = -(X_k - X0)).
-        # J3 (TYPE-C-31-M-12) is +22.624 mm from board centre in KiCad space, so it lands at
-        # CAD X = -USB_OFFSET_X; its opening faces the board rear edge, which is the back wall.
-        # Because the board is inverted, the F.Cu receptacle hangs BELOW the board face instead
-        # of above it: the board's F.Cu face sits on the standoff tops, and the plug cavity is
-        # half a body height (USB_C_BODY_H/2) below that. The old Z = 5.5 opening assumed a
-        # right-side-up board and left the plug path misaligned; 4.0 mm height still clears the
-        # 2.56 mm plug shell without notching the knife-edge seal.
-        usb_face_z = -case_h / 2.0 + WALL + standoff_h   # board F.Cu face = standoff top
-        usb_z = usb_face_z - USB_C_BODY_H / 2.0          # receptacle plug-cavity centreline
-        with Locations((-USB_OFFSET_X, BASE_L/2.0 - 1.0, usb_z)):
+        # MR1 drops in with F.Cu facing UP (+Z) and J3 on the +X side (+USB_OFFSET_X)
+        # of the +Y back wall. B.Cu sits on the standoff tops, so the F.Cu USB-C
+        # receptacle sits at standoff_top + PCB_THICK + USB_C_BODY_H / 2.0.
+        usb_fcu_z = -case_h / 2.0 + WALL + standoff_h + PCB_THICK
+        usb_z = usb_fcu_z + USB_C_BODY_H / 2.0
+        with Locations((USB_OFFSET_X, BASE_L/2.0 - 1.0, usb_z)):
             Box(10.5, WALL*2, 4.0, mode=Mode.SUBTRACT)
 
         # Corner Lid Mounting Screw Holes
@@ -303,14 +307,23 @@ def Housing_Lid_Reader():
             if edges_z:
                 fillet(edges_z, radius=WALL)
 
-        # 2. Inset indexing lip at bottom extending down to Z = -27.5 (rectangular, follows case bucket)
+        # 2. Inset indexing lip at bottom extending down to Z = -27.5 (rounded corners
+        #    matching Housing_Case_Reader's R=2.0 mm bucket corners for zero corner interference)
         lip_outer_w = BASE_W - 2 * WALL - 0.4
         lip_outer_l = BASE_L - 2 * WALL - 0.4
         lip_inner_w = lip_outer_w - 3.0
         lip_inner_l = lip_outer_l - 3.0
         with BuildPart(mode=Mode.PRIVATE) as lip:
             Box(lip_outer_w, lip_outer_l, SEAL_LIP_H)
-            Box(lip_inner_w, lip_inner_l, SEAL_LIP_H + 0.1, mode=Mode.SUBTRACT)
+            lip_z_edges = lip.edges().filter_by(Axis.Z)
+            if lip_z_edges:
+                fillet(lip_z_edges, radius=2.0)
+            with BuildPart(mode=Mode.PRIVATE) as lip_cut:
+                Box(lip_inner_w, lip_inner_l, SEAL_LIP_H + 0.2)
+                cut_z_edges = lip_cut.edges().filter_by(Axis.Z)
+                if cut_z_edges:
+                    fillet(cut_z_edges, radius=1.0)
+            insert(lip_cut.part, mode=Mode.SUBTRACT)
         with Locations((0, 0, -lid_thick - SEAL_LIP_H / 2.0 + 0.05)):
             insert(lip.part, mode=Mode.ADD)
 
@@ -342,14 +355,16 @@ def Housing_Lid_Reader():
             Cylinder(radius=neck_core_r, height=neck_length)
 
         # 7. External Helical Thread (74.5mm outer OD x 4.75mm depth x 8mm pitch)
+        # Inset 0.75 mm from bottom/top of neck so the spiral run-in and run-out
+        # fade smoothly into the cylindrical neck before the top rim.
         thread = generate_helical_thread(
             pitch=pitch,
             depth=depth,
-            length=neck_length,
+            length=neck_length - 1.5,
             core_radius=neck_core_r,
             is_internal=False
         )
-        with Locations((0, 0, 5.0)):
+        with Locations((0, 0, 5.75)):
             insert(thread, mode=Mode.ADD)
 
         # 8. Inner Hex Socket Cutout (61mm across corners) starting cleanly at Z = 0.0

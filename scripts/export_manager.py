@@ -552,6 +552,22 @@ def export_firmware(verbose=True):
     return True
 
 
+def export_renders(verbose=True, test_mode=False):
+    """Render photorealistic fly-through GIFs and WebMs into renders/."""
+    if verbose:
+        print("\n[Renders] Rendering Fly-Through GIFs & WebMs via PyVista...")
+    cmd = [sys.executable, str(REPO_ROOT / "scripts" / "render_flythrough.py")]
+    if test_mode:
+        cmd.append("--test")
+    res = subprocess.run(cmd, cwd=REPO_ROOT, capture_output=False)
+    if res.returncode != 0:
+        print("  [FAIL] Fly-through render failed.")
+        return False
+    if verbose:
+        print("  [OK] Fly-through GIFs and WebMs rendered to renders/.")
+    return True
+
+
 def get_git_short_sha():
     """Retrieve git short commit SHA or 'unknown' if not a git repo."""
     try:
@@ -987,6 +1003,7 @@ def main():
     parser.add_argument("--kicad-3d", dest="kicad_3d", action="store_true", help="Export KiCad 3D STL and STEP renderings")
     parser.add_argument("--wiring", "--wireviz", dest="wiring", action="store_true", help="Export WireViz harness diagrams")
     parser.add_argument("--firmware", action="store_true", help="Build and stage ESP32-S3 firmware")
+    parser.add_argument("--renders", action="store_true", help="Render fly-through GIFs/WebMs into renders/")
     parser.add_argument("--manifest", action="store_true", help="Generate exports/manifest.json")
     parser.add_argument("--check", action="store_true", help="Validate existing exports integrity")
     parser.add_argument("--drc", action="store_true", help="Run KiCad DRC on all project boards")
@@ -1017,7 +1034,7 @@ def main():
         sys.exit(0)
 
     # Default to all if no specific target selected
-    if not (args.all or args.cad or args.footprints or args.kicad or args.kicad_3d or args.wiring or args.firmware or args.manifest or args.check):
+    if not (args.all or args.cad or args.footprints or args.kicad or args.kicad_3d or args.wiring or args.firmware or args.renders or args.manifest or args.check):
         args.all = True
 
     EXPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -1042,6 +1059,9 @@ def main():
         export_wiring()
     if args.all or args.firmware:
         export_firmware()
+    if args.renders:
+        if not export_renders():
+            sys.exit(1)
     if args.all or args.manifest:
         generate_manifest()
 

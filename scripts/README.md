@@ -43,6 +43,7 @@ Universal automation tooling for the MR1 project. Includes multi-domain export m
 | [populate_pump_schematic.py](populate_pump_schematic.py) | Python Script / Module | Populates schematic symbols and netlists for the Pump Controller. |
 | [rebuild_all.py](rebuild_all.py) | Python Script / Module | Master build script orchestrating full rebuild of CAD models and deliverables. |
 | [render_flythrough.py](render_flythrough.py) | Python Script / Module | PyVista 1080p photorealistic renderer producing 3D flythrough animations and orbits. |
+| [render_flythrough.sh](render_flythrough.sh) | Shell Script | Project asset: `render_flythrough.sh`. |
 | [render_openscad_animation.py](render_openscad_animation.py) | Python Script / Module | Renders legacy OpenSCAD frame sequences and turntable animations. |
 | [route_mr1_pcb.py](route_mr1_pcb.py) | Python Script / Module | Automated trace routing script for MR1 controller board. |
 | [run_e2e_tests.sh](run_e2e_tests.sh) | Shell Script | POSIX bash runner executing end-to-end integration tests. |

@@ -16,6 +16,7 @@
 #   --kicad       Export Footprints, Gerbers, Drill, POS, BOM, and PDF schematics
 #   --wiring    Export WireViz wiring harness and fluid tubing diagrams
 #   --firmware  Compile and stage ESP32-S3 firmware binaries
+#   --renders   Render fly-through GIFs/WebMs into renders/ via PyVista
 #   --manifest  Generate/update exports/manifest.json with SHA-256 hashes
 #   --check     Verify integrity of all deliverables on disk against manifest
 #   --help      Display this help message

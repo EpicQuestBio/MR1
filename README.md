@@ -487,6 +487,7 @@ Every directory in the MR1 repository includes an interconnected `README.md` and
 | [SECURITY.md](SECURITY.md) | Markdown Documentation | Security vulnerability reporting policy and electrical isolation guidelines. |
 | [TODO.md](TODO.md) | Markdown Documentation | Project roadmap, completed milestones, and pending tasks. |
 | [atlas.project.json](atlas.project.json) | JSON Data / Config | Atlas system project configuration and hardware metadata. |
+| [hardware_versions.json](hardware_versions.json) | JSON Data / Config | Project asset: `hardware_versions.json`. |
 | [install.sh](install.sh) | Shell Script | Installation script for dependencies and viewers. |
 | [openauto.project.json](openauto.project.json) | JSON Data / Config | Single-source-of-truth hardware manifest linking CAD, KiCad, and simulation domains. |
 | [package-lock.json](package-lock.json) | JSON Data / Config | Pinned npm dependency tree lockfile. |

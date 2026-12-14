@@ -214,8 +214,8 @@ class TestFFCOrientation(unittest.TestCase):
     def test_3d_cable_length_and_docs_consistency(self):
         from src import constants, stack_spec
 
-        # MR1 F.Cu Z ≈ -READER_CASE_H/2 + WALL + standoff(5.0) + PCB_THICK(1.6)
-        z_mr1_fcu = -constants.READER_CASE_H / 2.0 + constants.WALL + 5.0 + constants.PCB_THICK
+        # MR1 F.Cu Z ≈ -READER_CASE_H/2 + WALL + READER_STANDOFF_H + PCB_THICK
+        z_mr1_fcu = -constants.READER_CASE_H / 2.0 + constants.WALL + constants.READER_STANDOFF_H + constants.PCB_THICK
         # Amplifier F.Cu Z = z_lid(32.5) + stack up to spacer top
         z_lid = 25.0 + constants.READER_CASE_H / 2.0
         z_amp_fcu = (

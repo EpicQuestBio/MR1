@@ -126,18 +126,28 @@ def Torque_Cap_Outer():
                     Cylinder(radius=1.0, height=rib_h, mode=Mode.ADD)
 
 
-        # Cantilever spring arms with pawls (Topology optimized living hinge parameters:
-        # arm_thickness = 1.8mm for 4-pass solid, root_fillet_radius = 2.5mm for stress reduction)
-
+        # FDM Topology-Optimized Cantilever Flexure Arms with Pawls
+        # (from simulations/torque_cap_topology_optimization.py & flexure_living_hinge_fea.py:
+        # parabolic-tapered beam 2.4 mm root -> 1.4 mm tip for 4-pass PETG extrusion,
+        # R=2.5 mm tangent root fillet, R=1.5 mm pawl tip)
         arm_h = slot_h - 2.0
         arm_z = slot_z
+        root_x = NECK_OD / 2.0 + 5.0
+        root_half = 2.4 / 2.0
+        tip_half = 1.4 / 2.0
         for i in range(6):
             ang = i * 60.0
-            # Compliant living hinge flexure arm (1.8 mm thickness tuned for 4-pass PETG extrusion)
-            with Locations(Rotation(0, 0, ang) * Location((NECK_OD / 2.0 + 5.0, -1.0, arm_z))):
-                Box(1.8, 16.0, arm_h, mode=Mode.ADD)
-            # Root fillet radius (R=2.5mm tangent transition) at cantilever attachment to eliminate stress concentration
-            with Locations(Rotation(0, 0, ang) * Location((NECK_OD / 2.0 + 5.0 - 0.9, -5.5, arm_z))):
+            with Locations(Rotation(0, 0, ang) * Location((root_x, 0.0, arm_z))):
+                with BuildSketch():
+                    Polygon([
+                        (-root_half, -9.0),
+                        (root_half, -9.0),
+                        (tip_half, 7.0),
+                        (-tip_half, 7.0),
+                    ])
+                extrude(amount=arm_h / 2.0, both=True)
+            # Root fillet radius (R=2.5mm tangent transition) at cantilever attachment
+            with Locations(Rotation(0, 0, ang) * Location((root_x - 0.9, -5.5, arm_z))):
                 Cylinder(radius=2.5, height=arm_h, mode=Mode.ADD)
             # Tooth pawl tip engaging ratchet teeth on inner cap
             with Locations(Rotation(0, 0, ang) * Location((NECK_OD / 2.0 + 3.2, 4.0, arm_z))):
