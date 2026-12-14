@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-# MR1 Nanopore Reader — Photorealistic Fly-Through & Multi-Scale Renderer
-# Copyright (C) 2026 Lawrence R. Kincheloe III / Molecular Reality Corp
-# Released under GNU AGPLv3. See LICENSE for full details.
+# Created by Lawrence R. Kincheloe III / Molecular Reality Corp (2026).
+# Dedicated to the public domain under CC0 1.0 Universal (CC0-1.0).
+# SPDX-License-Identifier: CC0-1.0
+
+"""MR1 Nanopore Reader — Photorealistic Fly-Through & Multi-Scale Renderer."""
 
 import os
 import sys
@@ -9,61 +11,74 @@ import math
 import numpy as np
 import pyvista as pv
 import imageio.v2 as imageio
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 from build123d import *
 
 # Ensure src import path
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, REPO_ROOT)
 
 from src.constants import *
+from src import stack_spec
 from src.housing import Housing_Pump_Case, Housing_Pump_Lid, Housing_Case_Reader, Housing_Lid_Reader
 from src.cartridge import (
     Bottom_Pusher_Plate,
     Plate_1_Base_Hex,
-    Plate_3_Top_Hex,
     Cast_Nanopore_Wafer_Gasket,
     Fitted_Amplifier_Gasket,
-    PCB_Rigid_Active,
+    PTFE_Interposer,
+    PCB_Amplifier,
+    Rigid_Backing_Anvil,
     PCB_Main_Reader,
     Pressure_Puck,
-    Nanopore_Wafer_Silicon
+    Nanopore_Wafer_Silicon,
 )
+from src.spacers import PP_Shim, Printed_Spacer, Pogo_Pin_Array_Solid
+from src.connectors import Luer_Bulkhead_Panel_Mount
 from simulations.nanopore_electrokinetics import NanoporeElectrokinetics
 from src.torque_cap import Torque_Cap_Outer, Torque_Cap_Inner
-from src.assembly import route_tubing, route_wiring
+from src.assembly import route_spline, route_wiring
 
-def shape_to_pv_mesh(shape, linear_deflection=0.1, angular_deflection=0.2):
+
+def _split_normals(mesh, feature_angle=35.0):
+    """Compute smooth vertex normals while splitting across sharp edges."""
+    if mesh is None:
+        return None
+    mesh.compute_normals(
+        cell_normals=False,
+        point_normals=True,
+        split_vertices=True,
+        feature_angle=feature_angle,
+        inplace=True,
+    )
+    return mesh
+
+
+def shape_to_pv_mesh(shape, linear_deflection=0.06, angular_deflection=0.14):
     """Converts a build123d shape (Part/Solid/Compound) into a PyVista PolyData mesh."""
     vertices = []
     triangles = []
     v_offset = 0
 
-    if hasattr(shape, 'solids'):
-        solids = shape.solids()
-    else:
-        solids = [shape]
+    solids = shape.solids() if hasattr(shape, "solids") else [shape]
 
     for solid in solids:
         try:
             tess = solid.tessellate(linear_deflection, angular_deflection)
-            pts = tess[0]
-            faces = tess[1]
-
+            pts, faces = tess[0], tess[1]
             for p in pts:
                 vertices.append([p.X, p.Y, p.Z])
-
             for f in faces:
                 triangles.append([3, f[0] + v_offset, f[1] + v_offset, f[2] + v_offset])
-
             v_offset += len(pts)
-        except Exception as e:
-            # Fallback for individual faces if solid tessellation has issues
+        except Exception:
             for face in solid.faces():
                 try:
                     ftess = face.tessellate(linear_deflection, angular_deflection)
-                    opts = ftess[0]
-                    ofaces = ftess[1]
+                    opts, ofaces = ftess[0], ftess[1]
                     for p in opts:
                         vertices.append([p.X, p.Y, p.Z])
                     for f in ofaces:
@@ -79,202 +94,327 @@ def shape_to_pv_mesh(shape, linear_deflection=0.1, angular_deflection=0.2):
     vertices_array = np.array(vertices, dtype=np.float32)
     mesh = pv.PolyData(vertices_array, faces_array)
     mesh = mesh.clean()
-    mesh.compute_normals(inplace=True)
-    return mesh
+    return _split_normals(mesh)
 
-# Custom PBR Material definitions
+
+# Calibrated Phong Studio Materials (works cleanly under multi-point scenelights)
 MATERIALS = {
-    'silicone_translucent': {
-        'color': '#E0E8EF',
-        'opacity': 0.75,
-        'metallic': 0.1,
-        'roughness': 0.3,
-        'smooth_shading': True
+    "housing_pump": {
+        "color": "#4B5563",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.78,
+        "specular": 0.35,
+        "specular_power": 28.0,
+        "smooth_shading": True,
     },
-    'tpu_black': {
-        'color': '#2B2D2F',
-        'opacity': 1.0,
-        'metallic': 0.05,
-        'roughness': 0.5,
-        'smooth_shading': True
+    "housing_reader": {
+        "color": "#586372",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.78,
+        "specular": 0.38,
+        "specular_power": 30.0,
+        "smooth_shading": True,
     },
-    'polypropylene_grey': {
-        'color': '#4A5056',
-        'opacity': 1.0,
-        'metallic': 0.1,
-        'roughness': 0.4,
-        'smooth_shading': True
+    "housing_lid": {
+        "color": "#6B7787",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.78,
+        "specular": 0.42,
+        "specular_power": 32.0,
+        "smooth_shading": True,
     },
-    'pcb_fr4_green': {
-        'color': '#1B4D2E',
-        'opacity': 1.0,
-        'metallic': 0.2,
-        'roughness': 0.3,
-        'smooth_shading': True
+    "cap_inner": {
+        "color": "#9CA8B8",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.76,
+        "specular": 0.48,
+        "specular_power": 35.0,
+        "smooth_shading": True,
     },
-    'silicon_wafer': {
-        'color': '#465666',
-        'opacity': 1.0,
-        'metallic': 0.9,
-        'roughness': 0.1,
-        'smooth_shading': True
+    "cap_blue": {
+        "color": "#1E88C7",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.75,
+        "specular": 0.55,
+        "specular_power": 40.0,
+        "smooth_shading": True,
     },
-    'housing_dark': {
-        'color': '#36393E',
-        'opacity': 1.0,
-        'metallic': 0.15,
-        'roughness': 0.35,
-        'smooth_shading': True
+    "pcb_fr4_green": {
+        "color": "#1E6B3A",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.78,
+        "specular": 0.45,
+        "specular_power": 35.0,
+        "smooth_shading": True,
     },
-    'cap_blue': {
-        'color': '#1D6F93',
-        'opacity': 1.0,
-        'metallic': 0.3,
-        'roughness': 0.25,
-        'smooth_shading': True
+    "ptfe_white": {
+        "color": "#E8EEF2",
+        "opacity": 1.0,
+        "ambient": 0.25,
+        "diffuse": 0.78,
+        "specular": 0.25,
+        "specular_power": 20.0,
+        "smooth_shading": True,
     },
-    'tubing_clear': {
-        'color': '#EBF5FB',
-        'opacity': 0.6,
-        'metallic': 0.1,
-        'roughness': 0.15,
-        'smooth_shading': True
+    "anvil_aluminum": {
+        "color": "#CBD5E1",
+        "opacity": 1.0,
+        "ambient": 0.24,
+        "diffuse": 0.68,
+        "specular": 0.75,
+        "specular_power": 55.0,
+        "smooth_shading": True,
     },
-    'wiring_copper': {
-        'color': '#B87333',
-        'opacity': 1.0,
-        'metallic': 0.85,
-        'roughness': 0.2,
-        'smooth_shading': True
+    "tpu_black": {
+        "color": "#2E343B",
+        "opacity": 1.0,
+        "ambient": 0.20,
+        "diffuse": 0.78,
+        "specular": 0.22,
+        "specular_power": 18.0,
+        "smooth_shading": True,
     },
-    'gold_metal': {
-        'color': '#FFD700',
-        'opacity': 1.0,
-        'metallic': 0.95,
-        'roughness': 0.15,
-        'smooth_shading': True
+    "polypropylene_grey": {
+        "color": "#7A8594",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.78,
+        "specular": 0.35,
+        "specular_power": 28.0,
+        "smooth_shading": True,
     },
-    'chip_black': {
-        'color': '#1C1C1C',
-        'opacity': 1.0,
-        'metallic': 0.2,
-        'roughness': 0.4,
-        'smooth_shading': True
+    "silicone_translucent": {
+        "color": "#B8DCF0",
+        "opacity": 0.55,
+        "ambient": 0.25,
+        "diffuse": 0.72,
+        "specular": 0.45,
+        "specular_power": 30.0,
+        "smooth_shading": True,
     },
-    'solder_tin': {
-        'color': '#D0D5DD',
-        'opacity': 1.0,
-        'metallic': 0.85,
-        'roughness': 0.25,
-        'smooth_shading': True
+    "tubing_clear": {
+        "color": "#8FD3F4",
+        "opacity": 0.50,
+        "ambient": 0.28,
+        "diffuse": 0.70,
+        "specular": 0.65,
+        "specular_power": 45.0,
+        "smooth_shading": True,
     },
-    'sin_membrane': {
-        'color': '#3498DB',
-        'opacity': 0.8,
-        'metallic': 0.6,
-        'roughness': 0.15,
-        'smooth_shading': True
+    "wiring_copper": {
+        "color": "#C87D3B",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.70,
+        "specular": 0.80,
+        "specular_power": 55.0,
+        "smooth_shading": True,
     },
-    'lipid_membrane': {
-        'color': '#E67E22',
-        'opacity': 0.75,
-        'metallic': 0.1,
-        'roughness': 0.5,
-        'smooth_shading': True
-    }
+    "gold_metal": {
+        "color": "#F5C542",
+        "opacity": 1.0,
+        "ambient": 0.25,
+        "diffuse": 0.65,
+        "specular": 0.88,
+        "specular_power": 65.0,
+        "smooth_shading": True,
+    },
+    "silicon_wafer": {
+        "color": "#4D6278",
+        "opacity": 1.0,
+        "ambient": 0.22,
+        "diffuse": 0.68,
+        "specular": 0.85,
+        "specular_power": 70.0,
+        "smooth_shading": True,
+    },
+    "sin_membrane": {
+        "color": "#29A8F0",
+        "opacity": 0.88,
+        "ambient": 0.28,
+        "diffuse": 0.72,
+        "specular": 0.65,
+        "specular_power": 50.0,
+        "smooth_shading": True,
+    },
+    "lipid_membrane": {
+        "color": "#E8873A",
+        "opacity": 0.82,
+        "ambient": 0.26,
+        "diffuse": 0.74,
+        "specular": 0.35,
+        "specular_power": 25.0,
+        "smooth_shading": True,
+    },
+    "solder_tin": {
+        "color": "#D4DBE4",
+        "opacity": 1.0,
+        "ambient": 0.25,
+        "diffuse": 0.65,
+        "specular": 0.80,
+        "specular_power": 55.0,
+        "smooth_shading": True,
+    },
 }
 
-# --- 3D PCB Component Models ---
 
-def create_lmp7721_ic_mesh():
-    """Creates LMP7721 SOIC-8 low-leakage amplifier IC package."""
-    with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(4.9, 3.9, 1.5)
-        for side in [-1, 1]:
-            for x in [-1.905, -0.635, 0.635, 1.905]:
-                with Locations((x, side * 2.4, -0.4)):
-                    Box(0.4, 1.0, 0.3)
-    return shape_to_pv_mesh(p.part)
+def _add_styled_mesh(plotter, mesh, mat):
+    """Add a PyVista mesh using calibrated Phong shading parameters."""
+    if mesh is None:
+        return
+    plotter.add_mesh(
+        mesh,
+        color=mat["color"],
+        opacity=mat["opacity"],
+        ambient=mat["ambient"],
+        diffuse=mat["diffuse"],
+        specular=mat["specular"],
+        specular_power=mat["specular_power"],
+        smooth_shading=mat["smooth_shading"],
+    )
 
-def create_pogo_pin_mesh():
-    """Creates Mill-Max gold pogo pin connector unit."""
-    with BuildPart(mode=Mode.PRIVATE) as p:
-        Cylinder(radius=0.45, height=3.0)
-        with Locations((0, 0, 2.0)):
-            Cylinder(radius=0.3, height=2.0)
-    return shape_to_pv_mesh(p.part)
-
-def create_usbc_receptacle_mesh():
-    """Creates USB-C panel mount / PCB receptacle."""
-    with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(8.9, 7.3, 3.2)
-        with Locations((0, 0, 0)):
-            Box(8.3, 6.7, 2.6, mode=Mode.SUBTRACT)
-        Box(6.5, 5.0, 0.7)
-    return shape_to_pv_mesh(p.part)
-
-def create_smt_passive_mesh():
-    """Creates 0805 SMT chip resistor / capacitor body."""
-    with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(2.0, 1.25, 0.9)
-    return shape_to_pv_mesh(p.part)
 
 # --- Multi-Scale Nanopore Substrate Models ---
 
 def create_silicon_die_500um_mesh():
-    """500 um thick Silicon Die (4.0 x 4.0 x 0.5 mm) with central thinned window relief."""
+    """500 um thick Silicon Die (4.0 x 4.0 x 0.5 mm) with open through-etched KOH pit."""
     with BuildPart(mode=Mode.PRIVATE) as p:
         Box(4.0, 4.0, 0.5)
-        with Locations((0, 0, -0.1)):
-            Cone(bottom_radius=0.8, top_radius=0.05, height=0.4, mode=Mode.SUBTRACT)
-    return shape_to_pv_mesh(p.part)
+        # Through-etched tapered KOH pit open at the top so the suspended membrane is visible
+        Cone(bottom_radius=0.35, top_radius=1.15, height=0.52, mode=Mode.SUBTRACT)
+        top_edges = [
+            e for e in p.edges()
+            if abs(e.center().Z - 0.25) < 0.02 and e.geom_type == GeomType.CIRCLE
+        ]
+        if top_edges:
+            chamfer(top_edges, length=0.04)
+    return shape_to_pv_mesh(p.part, linear_deflection=0.02, angular_deflection=0.08)
+
 
 def create_thinned_membrane_200nm_mesh():
     """10x10 um x 200 nm Silicon Nitride (SiNx) thinned membrane window with 100 nm central nanopore."""
     with BuildPart(mode=Mode.PRIVATE) as p:
-        Box(1.2, 1.2, 0.06)
-        Cylinder(radius=0.15, height=0.1, mode=Mode.SUBTRACT)
-    return shape_to_pv_mesh(p.part)
+        Box(1.1, 1.1, 0.04)
+        Cylinder(radius=0.14, height=0.1, mode=Mode.SUBTRACT)
+        pore_edges = [e for e in p.edges() if e.geom_type == GeomType.CIRCLE]
+        if pore_edges:
+            chamfer(pore_edges, length=0.008)
+    return shape_to_pv_mesh(p.part, linear_deflection=0.015, angular_deflection=0.06)
+
 
 def create_pore_100um_mesh():
-    """100 um micro-aperture substrate model."""
+    """100 um micro-aperture substrate model with chamfered aperture."""
     with BuildPart(mode=Mode.PRIVATE) as p:
-        Cylinder(radius=2.0, height=0.2)
-        Cylinder(radius=0.6, height=0.4, mode=Mode.SUBTRACT)
-    return shape_to_pv_mesh(p.part)
+        Cylinder(radius=2.0, height=0.22)
+        Cylinder(radius=0.55, height=0.4, mode=Mode.SUBTRACT)
+        rim_edges = [e for e in p.edges() if e.geom_type == GeomType.CIRCLE]
+        if rim_edges:
+            chamfer(rim_edges, length=0.03)
+    return shape_to_pv_mesh(p.part, linear_deflection=0.02, angular_deflection=0.08)
+
 
 def create_pore_1nm_mesh():
     """1 nm sub-nanometer / biological channel substrate model embedded in lipid membrane."""
     with BuildPart(mode=Mode.PRIVATE) as p:
-        Cylinder(radius=1.5, height=0.1)
-        Cylinder(radius=0.35, height=0.25)
-        Cylinder(radius=0.08, height=0.4, mode=Mode.SUBTRACT)
-    return shape_to_pv_mesh(p.part)
+        Cylinder(radius=1.5, height=0.10)
+        Cylinder(radius=0.36, height=0.26)
+        Cylinder(radius=0.09, height=0.40, mode=Mode.SUBTRACT)
+        rim_edges = [e for e in p.edges() if e.geom_type == GeomType.CIRCLE]
+        if rim_edges:
+            chamfer(rim_edges, length=0.015)
+    return shape_to_pv_mesh(p.part, linear_deflection=0.015, angular_deflection=0.06)
+
 
 def create_nanopore_wafer_mesh():
     """Generates the nanopore wafer silicon mesh from the canonical source model."""
-    wafer = Nanopore_Wafer_Silicon()
-    return shape_to_pv_mesh(wafer)
+    return shape_to_pv_mesh(Nanopore_Wafer_Silicon())
+
 
 def ease_out_cubic(x):
     """Cubic easing function for smooth deceleration."""
     x = max(0.0, min(1.0, x))
     return 1.0 - (1.0 - x) ** 3
 
-def transform_mesh(mesh, final_pos, explode_offset, final_rot=0.0, explode_rot=180.0, progress=1.0):
+
+def transform_mesh(mesh, final_pos, explode_offset, final_rot=0.0, explode_rot=0.0, progress=1.0):
     """Interpolates mesh position and rotation from exploded state to assembled state."""
     if mesh is None:
         return None
     m = mesh.copy()
     e = 1.0 - ease_out_cubic(progress)
 
-    pos = np.array(final_pos) + np.array(explode_offset) * e
+    pos = np.array(final_pos, dtype=float) + np.array(explode_offset, dtype=float) * e
     rot = final_rot + explode_rot * e
 
     if abs(rot) > 1e-3:
         m.rotate_z(rot, inplace=True)
     m.translate(pos, inplace=True)
     return m
+
+
+def _load_kicad_reader_pcb_mesh():
+    """Load real KiCad MR1 PCB STL aligned to CAD board center (F.Cu UP, J3 at +X/+Y)."""
+    stl_path = os.path.join(REPO_ROOT, "exports", "reader", "PCB_Main_Reader_kicad.stl")
+    if os.path.exists(stl_path):
+        try:
+            m = pv.read(stl_path)
+            m.translate((-73.5997, 60.5483, 0.0), inplace=True)
+            # KiCad STL uses Y_stl = -Y_k; flip Y -> +Y_cad and restore outward winding
+            m.scale([1.0, -1.0, 1.0], inplace=True)
+            m.flip_faces(inplace=True)
+            return _split_normals(m.clean())
+        except Exception:
+            pass
+    return shape_to_pv_mesh(PCB_Main_Reader())
+
+
+def _build_visual_tubing(z_reader_lid):
+    """Build smooth tubing splines connecting Pump Case side ports to Reader Lid bulkheads."""
+    z_pump_port = 0.0
+    z_lid_port = z_reader_lid - 13.0
+    x_pump = PUMP_BASE_W / 2.0 + WALL  # 60.0 mm
+    x_lid_bulkhead = BASE_W / 2.0 + (WALL - 2.5) + 7.5  # 55.0 mm
+    r_tube = 2.4
+
+    routes = [
+        # Right Front: Pump +X,-20 -> Reader +X,-20
+        [
+            (x_pump - 2.0, -20.0, z_pump_port),
+            (x_pump + 18.0, -20.0, z_pump_port + 8.0),
+            (x_lid_bulkhead + 18.0, -20.0, z_lid_port - 10.0),
+            (x_lid_bulkhead - 2.0, -20.0, z_lid_port),
+        ],
+        # Left Front: Pump -X,-20 -> Reader -X,-20
+        [
+            (-(x_pump - 2.0), -20.0, z_pump_port),
+            (-(x_pump + 18.0), -20.0, z_pump_port + 8.0),
+            (-(x_lid_bulkhead + 18.0), -20.0, z_lid_port - 10.0),
+            (-(x_lid_bulkhead - 2.0), -20.0, z_lid_port),
+        ],
+        # Right Back: Pump +X,+20 -> Reader +X,+20
+        [
+            (x_pump - 2.0, 20.0, z_pump_port),
+            (x_pump + 18.0, 20.0, z_pump_port + 8.0),
+            (x_lid_bulkhead + 18.0, 20.0, z_lid_port - 10.0),
+            (x_lid_bulkhead - 2.0, 20.0, z_lid_port),
+        ],
+        # Left Back: Pump -X,+20 -> Reader -X,+20
+        [
+            (-(x_pump - 2.0), 20.0, z_pump_port),
+            (-(x_pump + 18.0), 20.0, z_pump_port + 8.0),
+            (-(x_lid_bulkhead + 18.0), 20.0, z_lid_port - 10.0),
+            (-(x_lid_bulkhead - 2.0), 20.0, z_lid_port),
+        ],
+    ]
+    solids = [route_spline(pts, r_tube) for pts in routes]
+    return shape_to_pv_mesh(Compound(children=solids))
+
 
 _BASE_MESH_CACHE = None
 
@@ -283,251 +423,226 @@ def _get_base_meshes():
     """Build and tessellate all static CAD meshes once across all animation frames."""
     global _BASE_MESH_CACHE
     if _BASE_MESH_CACHE is None:
+        z_reader_case = PUMP_H / 2.0 + PUMP_LID_THICK + READER_CASE_H / 2.0
+        z_reader_lid = z_reader_case + 25.0 + READER_CASE_H / 2.0
+
+        # Build the 4 Luer bulkheads at their exact lid side-port positions
+        lid_half_w = BASE_W / 2.0 + (WALL - 2.5)  # 47.5 mm
+        luer_parts = []
+        for x_wall, rot_y in [(lid_half_w, 90), (-lid_half_w, -90)]:
+            for y_port in [-20.0, 20.0]:
+                luer_parts.append(
+                    Luer_Bulkhead_Panel_Mount().move(
+                        Location((x_wall, y_port, 0.0)) * Rotation(0, rot_y, 0)
+                    )
+                )
+
         _BASE_MESH_CACHE = {
             "pump_case": shape_to_pv_mesh(Housing_Pump_Case()),
             "pump_lid": shape_to_pv_mesh(Housing_Pump_Lid()),
             "reader_case": shape_to_pv_mesh(Housing_Case_Reader()),
             "reader_lid": shape_to_pv_mesh(Housing_Lid_Reader()),
+            "luer_bulkheads": shape_to_pv_mesh(Compound(children=luer_parts)),
             "cap_inner": shape_to_pv_mesh(Torque_Cap_Inner()),
             "cap_outer": shape_to_pv_mesh(Torque_Cap_Outer()),
             "bpp": shape_to_pv_mesh(Bottom_Pusher_Plate()),
             "p1": shape_to_pv_mesh(Plate_1_Base_Hex()),
             "g1": shape_to_pv_mesh(Fitted_Amplifier_Gasket()),
-            "pcb_amp": shape_to_pv_mesh(PCB_Rigid_Active()),
-            "pcb_reader": shape_to_pv_mesh(PCB_Main_Reader()),
+            "interposer": shape_to_pv_mesh(PTFE_Interposer()),
             "g2": shape_to_pv_mesh(Cast_Nanopore_Wafer_Gasket()),
-            "p3": shape_to_pv_mesh(Plate_3_Top_Hex()),
-            "puck": shape_to_pv_mesh(Pressure_Puck()),
             "wafer": create_nanopore_wafer_mesh(),
-            "ic": create_lmp7721_ic_mesh(),
-            "pogo": create_pogo_pin_mesh(),
-            "usbc": create_usbc_receptacle_mesh(),
-            "tubes": shape_to_pv_mesh(route_tubing()),
+            "pp_shim": shape_to_pv_mesh(PP_Shim()),
+            "printed_spacer": shape_to_pv_mesh(Printed_Spacer(height=3.6)),
+            "pogo_array": shape_to_pv_mesh(Pogo_Pin_Array_Solid(compressed=True)),
+            "pcb_amp": shape_to_pv_mesh(PCB_Amplifier(flipped=True, thickness=1.5)),
+            "anvil": shape_to_pv_mesh(Rigid_Backing_Anvil(thickness=ANVIL_THICK)),
+            "puck": shape_to_pv_mesh(Pressure_Puck()),
+            "pcb_reader": _load_kicad_reader_pcb_mesh(),
+            "tubes": _build_visual_tubing(z_reader_lid),
             "wires": shape_to_pv_mesh(route_wiring()),
         }
-    return {k: v.copy() for k, v in _BASE_MESH_CACHE.items()}
+    return {k: (v.copy() if v is not None else None) for k, v in _BASE_MESH_CACHE.items()}
 
 
-def build_reverse_explosion_scene(progress):
-    """
-    Generates all MR1 system components (housing, stack, tubing, wiring, and PCB components)
-    interpolated at assembly state progress t in [0.0, 1.0].
-    """
-    components = []
+def _assembly_z_layout():
+    """Return exact touching Z positions matching src/assembly.py."""
+    z_pump_case = 0.0
+    z_pump_lid = PUMP_H / 2.0 + PUMP_LID_THICK / 2.0
+    z_reader_case = PUMP_H / 2.0 + PUMP_LID_THICK + READER_CASE_H / 2.0
+    z_reader_lid = z_reader_case + 25.0 + READER_CASE_H / 2.0
+    z_pcb_reader = z_reader_case - READER_CASE_H / 2.0 + WALL + READER_STANDOFF_H
+    z_cap = z_reader_lid + 5.75 + 2.0
+
+    z = z_reader_lid
+    z_bpp = z
+    z += PP_H
+    z_p1 = z
+    z += PLATE_THICK
+    z_g1 = z
+    z += GASKET_THICK
+    z_interposer = z
+    z += PCB_THIN
+    z_g2 = z
+    z += GASKET_THICK
+    z_shim = z
+    z += stack_spec.PP_SHIM
+    z_spacer = z
+    z += 3.6
+    z_amp = z
+    z += 1.5
+    z_anvil = z
+    z += ANVIL_THICK
+    z_puck = z + PUCK_H / 2.0
+
+    return {
+        "z_pump_case": z_pump_case,
+        "z_pump_lid": z_pump_lid,
+        "z_reader_case": z_reader_case,
+        "z_reader_lid": z_reader_lid,
+        "z_luer": z_reader_lid - 13.0,
+        "z_pcb_reader": z_pcb_reader,
+        "z_cap": z_cap,
+        "z_bpp": z_bpp,
+        "z_p1": z_p1,
+        "z_g1": z_g1,
+        "z_interposer": z_interposer,
+        "z_g2": z_g2,
+        "z_wafer": z_interposer + PCB_THIN + 0.4,
+        "z_shim": z_shim,
+        "z_spacer": z_spacer,
+        "z_pogo": z_interposer + PCB_THIN,
+        "z_amp": z_amp,
+        "z_anvil": z_anvil,
+        "z_puck": z_puck,
+    }
+
+
+def build_reverse_explosion_scene(progress, cartridge_only=False):
+    """Generates MR1 system components interpolated at assembly state progress in [0.0, 1.0]."""
     m = _get_base_meshes()
-
-    pump_case_m = m["pump_case"]
-    pump_lid_m = m["pump_lid"]
-    reader_case_m = m["reader_case"]
-    reader_lid_m = m["reader_lid"]
-    cap_inner_m = m["cap_inner"]
-    cap_outer_m = m["cap_outer"]
-
-    bpp_m = m["bpp"]
-    p1_m = m["p1"]
-    g1_m = m["g1"]
-    pcb_amp_m = m["pcb_amp"]
-    pcb_reader_m = m["pcb_reader"]
-    g2_m = m["g2"]
-    p3_m = m["p3"]
-    puck_m = m["puck"]
-    wafer_m = m["wafer"]
-
-    ic_m = m["ic"]
-    pogo_m = m["pogo"]
-    usbc_m = m["usbc"]
-
-    reader_z_base = PUMP_H + PUMP_LID_THICK + 5.0
-    z_cap = reader_z_base + READER_LID_THICK + READER_LID_THICK/2.0 + NECK_H - 10.0
-    z_stack = reader_z_base + READER_LID_THICK/2.0 + 10.0
-
-    # 1. Housing Modules
-    components.append((transform_mesh(pump_case_m, (0, 0, 0), (0, 0, -180), explode_rot=90, progress=progress), MATERIALS['housing_dark']))
-    components.append((transform_mesh(pump_lid_m, (0, 0, PUMP_H/2.0 + PUMP_LID_THICK/2.0), (0, 0, -100), explode_rot=-90, progress=progress), MATERIALS['housing_dark']))
-    components.append((transform_mesh(reader_case_m, (0, 0, reader_z_base), (0, 0, -40), explode_rot=45, progress=progress), MATERIALS['housing_dark']))
-    components.append((transform_mesh(reader_lid_m, (0, 0, reader_z_base + READER_LID_THICK), (0, 0, 160), explode_rot=-45, progress=progress), MATERIALS['housing_dark']))
-    components.append((transform_mesh(cap_inner_m, (0, 0, z_cap), (0, 0, 220), explode_rot=360, progress=progress), MATERIALS['housing_dark']))
-    components.append((transform_mesh(cap_outer_m, (0, 0, z_cap), (0, 0, 240), explode_rot=-360, progress=progress), MATERIALS['cap_blue']))
-
-    # 2. Main Reader PCB & SMT Components
-    components.append((transform_mesh(pcb_reader_m, (0, 0, reader_z_base - 5.0), (0, -120, -50), explode_rot=180, progress=progress), MATERIALS['pcb_fr4_green']))
-    components.append((transform_mesh(usbc_m, (-15.0, 25.0, reader_z_base - 3.5), (-120, 60, 20), explode_rot=90, progress=progress), MATERIALS['solder_tin']))
-
-    # 3. Cartridge Stack
-    components.append((transform_mesh(bpp_m, (0, 0, z_stack), (-100, -80, 40), explode_rot=120, progress=progress), MATERIALS['tpu_black']))
-    components.append((transform_mesh(p1_m, (0, 0, z_stack + PP_H + PLATE_THICK/2.0), (120, -60, 60), explode_rot=-120, progress=progress), MATERIALS['polypropylene_grey']))
-    components.append((transform_mesh(g1_m, (0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK/2.0), (-120, 60, 80), explode_rot=180, progress=progress), MATERIALS['silicone_translucent']))
-
-    pcb_z = z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS/2.0
-    components.append((transform_mesh(pcb_amp_m, (0, 0, pcb_z), (140, 0, 100), explode_rot=-180, progress=progress), MATERIALS['pcb_fr4_green']))
-    components.append((transform_mesh(ic_m, (0, -5.0, pcb_z + 1.2), (180, 40, 120), explode_rot=270, progress=progress), MATERIALS['chip_black']))
-
-    for x in [-11.0, -9.0, -7.0, -5.0, -3.0, -1.0, 1.0, 3.0, 5.0, 7.0, 9.0, 11.0]:
-        components.append((transform_mesh(pogo_m, (x, POGO_Y, pcb_z - 2.0), (x * 12, 100, 150), explode_rot=360, progress=progress), MATERIALS['gold_metal']))
-
-    components.append((transform_mesh(g2_m, (0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK/2.0), (-100, -100, 140), explode_rot=180, progress=progress), MATERIALS['silicone_translucent']))
-    components.append((transform_mesh(p3_m, (0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK + PLATE_THICK/2.0), (100, 100, 160), explode_rot=-180, progress=progress), MATERIALS['polypropylene_grey']))
-    components.append((transform_mesh(puck_m, (0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK + PLATE_THICK + PUCK_H/2.0), (0, 0, 200), explode_rot=360, progress=progress), MATERIALS['tpu_black']))
-
-    components.append((transform_mesh(wafer_m, (0, 0, pcb_z + 0.4), (0, 0, 250), explode_rot=720, progress=progress), MATERIALS['silicon_wafer']))
-
-    if progress > 0.6:
-        tubes_m = m["tubes"]
-        wires_m = m["wires"]
-        alpha_route = (progress - 0.6) / 0.4
-        components.append((transform_mesh(tubes_m, (0, 0, 0), (0, 0, 0), progress=alpha_route), MATERIALS['tubing_clear']))
-        components.append((transform_mesh(wires_m, (0, 0, 0), (0, 0, 0), progress=alpha_route), MATERIALS['wiring_copper']))
-
-    return components
-
-def build_assembled_device_components():
-    """Builds fully assembled MR1 Nanopore Reader device for Shot 2."""
+    z = _assembly_z_layout()
     components = []
 
-    pump_case = Housing_Pump_Case().move(Location((0, 0, 0)))
-    pump_lid = Housing_Pump_Lid().move(Location((0, 0, PUMP_H/2.0 + PUMP_LID_THICK/2.0)))
-    components.append((shape_to_pv_mesh(pump_case), MATERIALS['housing_dark']))
-    components.append((shape_to_pv_mesh(pump_lid), MATERIALS['housing_dark']))
+    if not cartridge_only:
+        components.extend([
+            (transform_mesh(m["pump_case"], (0, 0, z["z_pump_case"]), (0, 0, -55), 0.0, 0.0, progress), MATERIALS["housing_pump"]),
+            (transform_mesh(m["pump_lid"], (0, 0, z["z_pump_lid"]), (0, 0, -25), 0.0, 0.0, progress), MATERIALS["housing_pump"]),
+        ])
 
-    reader_z_base = PUMP_H + PUMP_LID_THICK + 5.0
-    reader_case = Housing_Case_Reader().move(Location((0, 0, reader_z_base)))
-    reader_lid = Housing_Lid_Reader().move(Location((0, 0, reader_z_base + READER_LID_THICK)))
-    components.append((shape_to_pv_mesh(reader_case), MATERIALS['housing_dark']))
-    components.append((shape_to_pv_mesh(reader_lid), MATERIALS['housing_dark']))
+    components.extend([
+        (transform_mesh(m["reader_case"], (0, 0, z["z_reader_case"]), (0, 0, -10), 0.0, 0.0, progress), MATERIALS["housing_reader"]),
+        (transform_mesh(m["pcb_reader"], (0, 0, z["z_pcb_reader"]), (-55, 0, 12), 0.0, 0.0, progress), MATERIALS["pcb_fr4_green"]),
+        (transform_mesh(m["reader_lid"], (0, 0, z["z_reader_lid"]), (0, 0, 26), 0.0, 0.0, progress), MATERIALS["housing_lid"]),
+        (transform_mesh(m["luer_bulkheads"], (0, 0, z["z_luer"]), (0, 0, 26), 0.0, 0.0, progress), MATERIALS["solder_tin"]),
+        (transform_mesh(m["bpp"], (0, 0, z["z_bpp"]), (0, 0, 38), 0.0, 0.0, progress), MATERIALS["tpu_black"]),
+        (transform_mesh(m["p1"], (0, 0, z["z_p1"]), (0, 0, 44), 0.0, 0.0, progress), MATERIALS["polypropylene_grey"]),
+        (transform_mesh(m["g1"], (0, 0, z["z_g1"]), (0, 0, 50), 0.0, 0.0, progress), MATERIALS["silicone_translucent"]),
+        (transform_mesh(m["interposer"], (0, 0, z["z_interposer"]), (0, 0, 56), 0.0, 0.0, progress), MATERIALS["ptfe_white"]),
+        (transform_mesh(m["g2"], (0, 0, z["z_g2"]), (0, 0, 62), 0.0, 0.0, progress), MATERIALS["silicone_translucent"]),
+        (transform_mesh(m["wafer"], (0, 0, z["z_wafer"]), (0, 0, 65), 0.0, 0.0, progress), MATERIALS["silicon_wafer"]),
+        (transform_mesh(m["pp_shim"], (0, 0, z["z_shim"]), (0, 0, 68), 0.0, 0.0, progress), MATERIALS["polypropylene_grey"]),
+        (transform_mesh(m["printed_spacer"], (0, 0, z["z_spacer"]), (0, 0, 72), 0.0, 0.0, progress), MATERIALS["polypropylene_grey"]),
+        (transform_mesh(m["pogo_array"], (0, 0, z["z_pogo"]), (0, 0, 74), 0.0, 0.0, progress), MATERIALS["gold_metal"]),
+        (transform_mesh(m["pcb_amp"], (0, 0, z["z_amp"]), (0, 0, 78), 0.0, 0.0, progress), MATERIALS["pcb_fr4_green"]),
+        (transform_mesh(m["anvil"], (0, 0, z["z_anvil"]), (0, 0, 84), 0.0, 0.0, progress), MATERIALS["anvil_aluminum"]),
+        (transform_mesh(m["puck"], (0, 0, z["z_puck"]), (0, 0, 90), 0.0, 0.0, progress), MATERIALS["tpu_black"]),
+        (transform_mesh(m["cap_inner"], (0, 0, z["z_cap"]), (0, 0, 94), 180.0, 180.0, progress), MATERIALS["cap_inner"]),
+        (transform_mesh(m["cap_outer"], (0, 0, z["z_cap"]), (0, 0, 102), 0.0, 180.0, progress), MATERIALS["cap_blue"]),
+    ])
 
-    z_cap = reader_z_base + READER_LID_THICK + READER_LID_THICK/2.0 + NECK_H - 10.0
-    cap_inner = Torque_Cap_Inner().move(Location((0, 0, z_cap)))
-    cap_outer = Torque_Cap_Outer().move(Location((0, 0, z_cap)))
-    components.append((shape_to_pv_mesh(cap_inner), MATERIALS['housing_dark']))
-    components.append((shape_to_pv_mesh(cap_outer), MATERIALS['cap_blue']))
-
-    z_stack = reader_z_base + READER_LID_THICK/2.0 + 10.0
-    stack_parts = [
-        (Bottom_Pusher_Plate().move(Location((0, 0, z_stack))), MATERIALS['tpu_black']),
-        (Plate_1_Base_Hex().move(Location((0, 0, z_stack + PP_H + PLATE_THICK/2.0))), MATERIALS['polypropylene_grey']),
-        (Fitted_Amplifier_Gasket().move(Location((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK/2.0))), MATERIALS['silicone_translucent']),
-        (PCB_Rigid_Active().move(Location((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS/2.0))), MATERIALS['pcb_fr4_green']),
-        (Cast_Nanopore_Wafer_Gasket().move(Location((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK/2.0))), MATERIALS['silicone_translucent']),
-        (Plate_3_Top_Hex().move(Location((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK + PLATE_THICK/2.0))), MATERIALS['polypropylene_grey']),
-        (Pressure_Puck().move(Location((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS + GASKET_THICK + PLATE_THICK + PUCK_H/2.0))), MATERIALS['tpu_black'])
-    ]
-
-    for part, mat in stack_parts:
-        components.append((shape_to_pv_mesh(part), mat))
-
-    wafer_mesh = create_nanopore_wafer_mesh()
-    if wafer_mesh:
-        wafer_mesh.translate((0, 0, z_stack + PP_H + PLATE_THICK + GASKET_THICK + PCB_THICKNESS/2.0 + 0.4), inplace=True)
-        components.append((wafer_mesh, MATERIALS['silicon_wafer']))
-
-    tubes = route_tubing()
-    wires = route_wiring()
-    components.append((shape_to_pv_mesh(tubes), MATERIALS['tubing_clear']))
-    components.append((shape_to_pv_mesh(wires), MATERIALS['wiring_copper']))
+    if not cartridge_only and progress > 0.65:
+        alpha = (progress - 0.65) / 0.35
+        components.append((transform_mesh(m["tubes"], (0, 0, 0), (0, 0, 0), progress=alpha), MATERIALS["tubing_clear"]))
+        components.append((transform_mesh(m["wires"], (0, 0, 0), (0, 0, 0), progress=alpha), MATERIALS["wiring_copper"]))
 
     return components
+
 
 def setup_plotter():
-    """Configures PyVista Plotter with multi-point PBR studio lighting and 1080p canvas."""
+    """Configures PyVista Plotter with 4-point studio lighting and 1080p SSAA canvas."""
     plotter = pv.Plotter(off_screen=True, window_size=[1920, 1080])
-    plotter.set_background('#0E1114', top='#1B2026')  # Deep studio gradient background
-    plotter.enable_anti_aliasing('ssaa')
-
+    plotter.set_background("#161B22", top="#26303D")
+    plotter.enable_anti_aliasing("ssaa")
     plotter.remove_all_lights()
 
-    key_light = pv.Light(
-        position=(250, 250, 350),
-        focal_point=(0, 0, 30),
-        intensity=1.5,
-        color='#FFF9F2',
-        light_type='scenelight'
-    )
-    fill_light = pv.Light(
-        position=(-250, -200, 200),
-        focal_point=(0, 0, 30),
-        intensity=0.8,
-        color='#8CB4F8',
-        light_type='scenelight'
-    )
-    rim_light = pv.Light(
-        position=(0, -350, 250),
-        focal_point=(0, 0, 30),
-        intensity=1.2,
-        color='#E2E8F0',
-        light_type='scenelight'
-    )
-    overhead_light = pv.Light(
-        position=(0, 0, 450),
-        focal_point=(0, 0, 0),
-        intensity=0.6,
-        color='#FFFFFF',
-        light_type='scenelight'
-    )
-
-    plotter.add_light(key_light)
-    plotter.add_light(fill_light)
-    plotter.add_light(rim_light)
-    plotter.add_light(overhead_light)
+    lights = [
+        pv.Light(position=(320, 260, 380), focal_point=(0, 0, 48), intensity=1.25, color="#FFF8EE", light_type="scenelight"),
+        pv.Light(position=(-280, -220, 220), focal_point=(0, 0, 48), intensity=0.65, color="#9CC2FF", light_type="scenelight"),
+        pv.Light(position=(-100, -360, 260), focal_point=(0, 0, 48), intensity=1.00, color="#E6EEF8", light_type="scenelight"),
+        pv.Light(position=(0, 120, -240), focal_point=(0, 0, 48), intensity=0.35, color="#A0B4C8", light_type="scenelight"),
+    ]
+    for lgt in lights:
+        plotter.add_light(lgt)
 
     return plotter
 
-def generate_simulated_signal_trace(pore_diam_nm, num_pts=200):
-    """Generates time and current vectors with translocation events for given pore scale."""
-    sim = NanoporeElectrokinetics(pore_diameter_nm=pore_diam_nm)
-    base = sim.calculate_baseline_current(180.0)
-    i0 = base["i_baseline_pa"]
 
-    time_ms = np.linspace(0, 10, num_pts)
-    noise = np.random.normal(0, i0 * 0.02, num_pts)
-    current = i0 + noise
+_SIGNAL_CACHE = {}
 
-    unit = "pA"
-    if abs(i0) >= 1000.0:
-        current /= 1000.0
-        i0 /= 1000.0
-        unit = "nA"
-    if abs(i0) >= 1000.0:
-        current /= 1000.0
-        i0 /= 1000.0
-        unit = "uA"
 
-    if pore_diam_nm <= 200.0:
-        block = sim.calculate_dna_blockade(180.0, "dsDNA" if pore_diam_nm > 2.0 else "ssDNA")
-        delta_i = block["blockade_depth_pa"]
-        if unit == "nA":
-            delta_i /= 1000.0
-        elif unit == "uA":
-            delta_i /= 1e6
+def generate_simulated_signal_trace(pore_diam_nm, num_pts=400):
+    """Generates deterministic seeded waveform for smooth non-flickering oscilloscope scrolling."""
+    if pore_diam_nm not in _SIGNAL_CACHE:
+        rng = np.random.default_rng(42 + int(pore_diam_nm * 10))
+        sim = NanoporeElectrokinetics(pore_diameter_nm=pore_diam_nm)
+        base = sim.calculate_baseline_current(180.0)
+        i0 = base["i_baseline_pa"]
 
-        current[40:55] -= delta_i
-        current[120:140] -= delta_i
+        current = i0 + rng.normal(0.0, abs(i0) * 0.018, num_pts)
+        unit = "pA"
+        if abs(i0) >= 1000.0:
+            current /= 1000.0
+            i0 /= 1000.0
+            unit = "nA"
+        if abs(i0) >= 1000.0:
+            current /= 1000.0
+            i0 /= 1000.0
+            unit = "uA"
 
-    return time_ms, current, unit, i0
+        if pore_diam_nm <= 200.0:
+            block = sim.calculate_dna_blockade(180.0, "dsDNA" if pore_diam_nm > 2.0 else "ssDNA")
+            delta_i = block["blockade_depth_pa"]
+            if unit == "nA":
+                delta_i /= 1000.0
+            elif unit == "uA":
+                delta_i /= 1e6
+            for start, width in [(55, 16), (145, 22), (245, 14), (330, 18)]:
+                current[start:start + width] -= delta_i
 
-def draw_signal_overlay(image_array, title, pore_diam_nm):
-    """Draws a clean oscilloscope HUD overlay on the PyVista screenshot frame."""
-    time_ms, current_vals, unit, i0 = generate_simulated_signal_trace(pore_diam_nm)
+        _SIGNAL_CACHE[pore_diam_nm] = (current, unit, i0)
+    return _SIGNAL_CACHE[pore_diam_nm]
 
-    fig, ax = plt.subplots(figsize=(3.8, 2.0), dpi=100)
-    fig.patch.set_facecolor('#0B0E11')
-    fig.patch.set_alpha(0.85)
 
-    ax.set_facecolor('#12161A')
-    ax.plot(time_ms, current_vals, color='#00FFCC', linewidth=1.5)
-    ax.set_title(title, color='#FFFFFF', fontsize=8, fontweight='bold', pad=3)
-    ax.set_xlabel("Time (ms)", color='#8A9BA8', fontsize=6)
-    ax.set_ylabel(f"Current ({unit})", color='#8A9BA8', fontsize=6)
-    ax.tick_params(colors='#8A9BA8', labelsize=5)
+def draw_signal_overlay(image_array, title, pore_diam_nm, frame_idx=0):
+    """Draws a smooth scrolling oscilloscope HUD overlay on the PyVista frame."""
+    full_current, unit, i0 = generate_simulated_signal_trace(pore_diam_nm, num_pts=400)
+    win = 180
+    offset = (frame_idx * 2) % (len(full_current) - win)
+    current_vals = full_current[offset:offset + win]
+    time_ms = np.linspace(0, 10, win)
+
+    fig, ax = plt.subplots(figsize=(4.2, 2.2), dpi=100)
+    fig.patch.set_facecolor("#0B0E11")
+    fig.patch.set_alpha(0.88)
+
+    ax.set_facecolor("#12161A")
+    ax.plot(time_ms, current_vals, color="#00FFCC", linewidth=1.6)
+    ax.set_title(title, color="#FFFFFF", fontsize=9, fontweight="bold", pad=4)
+    ax.set_xlabel("Time (ms)", color="#8A9BA8", fontsize=7)
+    ax.set_ylabel(f"Current ({unit})", color="#8A9BA8", fontsize=7)
+    ax.tick_params(colors="#8A9BA8", labelsize=6)
     for spine in ax.spines.values():
-        spine.set_color('#2A323D')
-    ax.grid(True, color='#1E2631', linestyle='--', linewidth=0.5)
+        spine.set_color("#2A323D")
+    ax.grid(True, color="#1E2631", linestyle="--", linewidth=0.5)
 
     info_text = f"Pore: {pore_diam_nm:g} nm | Baseline: {i0:.1f} {unit}"
-    ax.text(0.04, 0.08, info_text, transform=ax.transAxes, color='#FFD700', fontsize=6, fontweight='bold',
-            bbox=dict(boxstyle='round,pad=0.2', facecolor='#12161A', edgecolor='#2A323D', alpha=0.9))
+    ax.text(
+        0.04, 0.08, info_text, transform=ax.transAxes, color="#FFD700",
+        fontsize=7, fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="#12161A", edgecolor="#2A323D", alpha=0.92),
+    )
 
     plt.tight_layout()
-
     fig.canvas.draw()
     rgba_buf = fig.canvas.buffer_rgba()
     overlay_img = Image.frombuffer("RGBA", fig.canvas.get_width_height(), rgba_buf, "raw", "RGBA", 0, 1)
@@ -536,173 +651,222 @@ def draw_signal_overlay(image_array, title, pore_diam_nm):
     base_img = Image.fromarray(image_array)
     w_base, h_base = base_img.size
     w_over, h_over = overlay_img.size
-
-    pos = (w_base - w_over - 20, h_base - h_over - 20)
-    base_img.paste(overlay_img, pos, overlay_img)
+    base_img.paste(overlay_img, (w_base - w_over - 24, h_base - h_over - 24), overlay_img)
     return np.array(base_img)
+
+
+def save_animation(frames, output_webm, output_gif, fps=24):
+    """Save 1080p VP9 WebM and crisp 960x540 adaptive-palette GIF."""
+    imageio.mimsave(output_webm, frames, fps=fps, codec="vp9", quality=7, macro_block_size=1)
+    gif_frames = [
+        Image.fromarray(f).resize((960, 540), Image.Resampling.LANCZOS).convert(
+            "P", palette=Image.Palette.ADAPTIVE, colors=256
+        )
+        for f in frames
+    ]
+    gif_frames[0].save(
+        output_gif,
+        save_all=True,
+        append_images=gif_frames[1:],
+        optimize=True,
+        duration=int(round(1000 / fps)),
+        loop=0,
+    )
+
 
 def render_shot1_reverse_explosion(output_webm, output_gif, num_frames=120):
     """Renders Shot 1: Reverse Explosion where all components fly in and assemble."""
     print("Generating Shot 1: Reverse Explosion Assembly...")
     plotter = setup_plotter()
     frames = []
-
-    reader_z_base = PUMP_H + PUMP_LID_THICK + 5.0
-    focal_center = np.array([0.0, 0.0, reader_z_base / 2.0])
+    focal_center = np.array([0.0, 0.0, 42.0])
 
     for frame in range(num_frames):
-        t = frame / (num_frames - 1)
-        plotter.clear()
+        t = frame / max(1, num_frames - 1)
+        asm_t = min(1.0, t / 0.78)
+        plotter.clear_actors()
 
-        components = build_reverse_explosion_scene(progress=t)
-        for mesh, mat in components:
-            if mesh is not None:
-                plotter.add_mesh(
-                    mesh,
-                    color=mat['color'],
-                    opacity=mat['opacity'],
-                    metallic=mat['metallic'],
-                    roughness=mat['roughness'],
-                    smooth_shading=mat['smooth_shading']
-                )
+        for mesh, mat in build_reverse_explosion_scene(progress=asm_t):
+            _add_styled_mesh(plotter, mesh, mat)
 
-        angle = 2 * math.pi * t + math.pi / 4
-        radius = 280.0 - 60.0 * t
-        cam_z = 140.0 + 20.0 * math.sin(math.pi * t)
-
-        cam_x = focal_center[0] + radius * math.cos(angle)
-        cam_y = focal_center[1] + radius * math.sin(angle)
-
-        plotter.camera_position = [[cam_x, cam_y, cam_z], focal_center, [0, 0, 1]]
+        angle = 2.0 * math.pi * t + math.pi / 4.0
+        radius = 480.0 - 125.0 * ease_out_cubic(t)
+        cam_z = 175.0 - 35.0 * ease_out_cubic(t)
+        cam_pos = [
+            focal_center[0] + radius * math.cos(angle),
+            focal_center[1] + radius * math.sin(angle),
+            cam_z,
+        ]
+        plotter.camera_position = [cam_pos, focal_center, [0, 0, 1]]
         plotter.render()
-
-        img = plotter.screenshot(return_img=True)
-        frames.append(img)
+        frames.append(plotter.screenshot(return_img=True))
 
         if frame % 30 == 0:
             print(f"  Shot 1: Frame {frame}/{num_frames}")
 
     plotter.close()
-
-    imageio.mimsave(output_webm, frames, fps=30, codec='vp9', macro_block_size=1)
-    imageio.mimsave(output_gif, frames, fps=30)
+    save_animation(frames, output_webm, output_gif, fps=24)
     print("Shot 1 Complete!\n")
 
+
 def render_shot2_nanopore_zoom(output_webm, output_gif, num_frames=120):
-    """Renders Shot 2: Deep zoom down to 500 um Silicon Die, 10x10 um Thinned Window & 100 nm Pore."""
-    print("Generating Shot 2: Nanopore Zoom (500 um die -> 10x10 um window -> 100 nm pore)...")
+    """Renders Shot 2: Deep zoom into etched KOH silicon pit -> suspended SiNx membrane -> 100 nm pore."""
+    print("Generating Shot 2: Nanopore Zoom (500 um die -> KOH pit -> 100 nm pore)...")
     plotter = setup_plotter()
     frames = []
 
     die_mesh = create_silicon_die_500um_mesh()
     mem_mesh = create_thinned_membrane_200nm_mesh()
+    mem_mesh.translate((0.0, 0.0, -0.18), inplace=True)
 
-    plotter.add_mesh(die_mesh, color=MATERIALS['silicon_wafer']['color'], metallic=0.9, roughness=0.1)
-    plotter.add_mesh(mem_mesh, color=MATERIALS['sin_membrane']['color'], opacity=0.85, metallic=0.6)
+    _add_styled_mesh(plotter, die_mesh, MATERIALS["silicon_wafer"])
+    _add_styled_mesh(plotter, mem_mesh, MATERIALS["sin_membrane"])
 
-    focal_point = np.array([0.0, 0.0, 0.0])
+    focal_point = np.array([0.0, 0.0, -0.18])
 
     for frame in range(num_frames):
-        t = frame / (num_frames - 1)
+        t = frame / max(1, num_frames - 1)
+        dist = 11.5 * ((2.1 / 11.5) ** ease_out_cubic(t))
+        angle = math.pi / 4.0 + math.pi * 0.65 * t
 
-        dist = 15.0 * (0.05 ** t)
-        angle = math.pi / 4 + math.pi * 0.5 * t
-
-        cam_x = focal_point[0] + dist * math.cos(angle)
-        cam_y = focal_point[1] + dist * math.sin(angle)
-        cam_z = focal_point[2] + dist * 0.7
-
-        plotter.camera_position = [[cam_x, cam_y, cam_z], focal_point, [0, 0, 1]]
+        cam_pos = [
+            focal_point[0] + dist * math.cos(angle),
+            focal_point[1] + dist * math.sin(angle),
+            focal_point[2] + dist * 0.85,
+        ]
+        plotter.camera_position = [cam_pos, focal_point, [0, 0, 1]]
         plotter.render()
 
         img = plotter.screenshot(return_img=True)
-
-        img_overlay = draw_signal_overlay(img, "100 nm Pore in 200 nm Membrane", pore_diam_nm=100.0)
-        frames.append(img_overlay)
+        frames.append(draw_signal_overlay(img, "100 nm Pore in 200 nm SiNx Membrane", pore_diam_nm=100.0, frame_idx=frame))
 
         if frame % 30 == 0:
             print(f"  Shot 2: Frame {frame}/{num_frames}")
 
     plotter.close()
-
-    imageio.mimsave(output_webm, frames, fps=30, codec='vp9', macro_block_size=1)
-    imageio.mimsave(output_gif, frames, fps=30)
+    save_animation(frames, output_webm, output_gif, fps=24)
     print("Shot 2 Complete!\n")
 
+
 def render_shot3_scale_showcase(output_webm, output_gif, num_frames=120):
-    """Renders Shot 3: Pores from 100 um down to 1 nm with representative substrates & signals."""
+    """Renders Shot 3: Pores from 100 um down to 1 nm with clean normals & scrolling signal HUD."""
     print("Generating Shot 3: Scale Showcase (100 um -> 100 nm -> 1 nm)...")
     frames = []
 
     scales = [
-        ("100 um Micro-Aperture", 100000.0, create_pore_100um_mesh(), MATERIALS['polypropylene_grey']),
-        ("100 nm Solid-State Pore (SiNx)", 100.0, create_thinned_membrane_200nm_mesh(), MATERIALS['sin_membrane']),
-        ("1 nm Biological Channel (Lipid)", 1.0, create_pore_1nm_mesh(), MATERIALS['lipid_membrane'])
+        ("100 um Micro-Aperture", 100000.0, create_pore_100um_mesh(), MATERIALS["polypropylene_grey"]),
+        ("100 nm Solid-State Pore (SiNx)", 100.0, create_thinned_membrane_200nm_mesh(), MATERIALS["sin_membrane"]),
+        ("1 nm Biological Channel (Lipid)", 1.0, create_pore_1nm_mesh(), MATERIALS["lipid_membrane"]),
     ]
 
-    frames_per_scale = num_frames // len(scales)
+    frames_per_scale = max(2, num_frames // len(scales))
 
     for scale_idx, (title, pore_nm, mesh, mat) in enumerate(scales):
         plotter = setup_plotter()
-        plotter.add_mesh(
-            mesh,
-            color=mat['color'],
-            opacity=mat['opacity'],
-            metallic=mat['metallic'],
-            roughness=mat['roughness'],
-            smooth_shading=mat['smooth_shading']
-        )
-
+        _add_styled_mesh(plotter, mesh, mat)
         focal_pt = np.array([0.0, 0.0, 0.0])
 
         for f in range(frames_per_scale):
-            t = f / (frames_per_scale - 1)
-            angle = 2 * math.pi * t
+            t = f / max(1, frames_per_scale - 1)
+            angle = 2.0 * math.pi * t
+            dist = 5.2 if pore_nm > 1000.0 else (2.2 if pore_nm > 10.0 else 1.4)
 
-            dist = 5.0 if pore_nm > 1000.0 else (2.0 if pore_nm > 10.0 else 1.2)
-            cam_x = focal_pt[0] + dist * math.cos(angle)
-            cam_y = focal_pt[1] + dist * math.sin(angle)
-            cam_z = focal_pt[2] + dist * 0.6
-
-            plotter.camera_position = [[cam_x, cam_y, cam_z], focal_pt, [0, 0, 1]]
+            cam_pos = [
+                focal_pt[0] + dist * math.cos(angle),
+                focal_pt[1] + dist * math.sin(angle),
+                focal_pt[2] + dist * 0.65,
+            ]
+            plotter.camera_position = [cam_pos, focal_pt, [0, 0, 1]]
             plotter.render()
 
             img = plotter.screenshot(return_img=True)
-            img_overlay = draw_signal_overlay(img, title, pore_diam_nm=pore_nm)
-            frames.append(img_overlay)
+            frames.append(draw_signal_overlay(img, title, pore_diam_nm=pore_nm, frame_idx=f))
 
         plotter.close()
         print(f"  Shot 3: Completed scale {scale_idx + 1}/{len(scales)} ({title})")
 
-    imageio.mimsave(output_webm, frames, fps=30, codec='vp9', macro_block_size=1)
-    imageio.mimsave(output_gif, frames, fps=30)
+    save_animation(frames, output_webm, output_gif, fps=24)
     print("Shot 3 Complete!\n")
+
+
+def render_shot4_assembled_orbit(output_webm, output_gif, num_frames=120):
+    """Renders Shot 4: 360-degree studio orbit of the fully assembled MR1 device."""
+    print("Generating Shot 4: Assembled Device 360 Orbit...")
+    plotter = setup_plotter()
+    frames = []
+    focal_center = np.array([0.0, 0.0, 42.0])
+
+    for mesh, mat in build_reverse_explosion_scene(progress=1.0):
+        _add_styled_mesh(plotter, mesh, mat)
+
+    for frame in range(num_frames):
+        t = frame / max(1, num_frames - 1)
+        angle = 2.0 * math.pi * t + math.pi / 6.0
+        radius = 355.0
+        cam_z = 138.0 + 18.0 * math.sin(2.0 * math.pi * t)
+
+        cam_pos = [
+            focal_center[0] + radius * math.cos(angle),
+            focal_center[1] + radius * math.sin(angle),
+            cam_z,
+        ]
+        plotter.camera_position = [cam_pos, focal_center, [0, 0, 1]]
+        plotter.render()
+        frames.append(plotter.screenshot(return_img=True))
+
+    plotter.close()
+    save_animation(frames, output_webm, output_gif, fps=24)
+    print("Shot 4 Complete!\n")
+
+
+def render_shot5_exploded_flythrough(output_webm, output_gif, num_frames=120):
+    """Renders Shot 5: Exploded Reader Module & Cartridge stack fly-through."""
+    print("Generating Shot 5: Reader Cartridge Exploded Fly-Through...")
+    plotter = setup_plotter()
+    frames = []
+    focal_center = np.array([0.0, 0.0, 110.0])
+
+    for mesh, mat in build_reverse_explosion_scene(progress=0.15, cartridge_only=True):
+        _add_styled_mesh(plotter, mesh, mat)
+
+    for frame in range(num_frames):
+        t = frame / max(1, num_frames - 1)
+        angle = 2.0 * math.pi * t + math.pi / 4.0
+        radius = 315.0 - 40.0 * math.sin(math.pi * t)
+        cam_z = 175.0 + 25.0 * math.cos(2.0 * math.pi * t)
+
+        cam_pos = [
+            focal_center[0] + radius * math.cos(angle),
+            focal_center[1] + radius * math.sin(angle),
+            cam_z,
+        ]
+        plotter.camera_position = [cam_pos, focal_center, [0, 0, 1]]
+        plotter.render()
+        frames.append(plotter.screenshot(return_img=True))
+
+    plotter.close()
+    save_animation(frames, output_webm, output_gif, fps=24)
+    print("Shot 5 Complete!\n")
+
 
 def main():
     import argparse
     parser = argparse.ArgumentParser(description="MR1 Photorealistic Fly-Through & Multi-Scale Renderer")
-    parser.add_argument("--test", action="store_true", help="Run fast dry-run test (10 frames/shot)")
-    parser.add_argument("--frames", type=int, default=240, help="Frames per shot (default: 240)")
+    parser.add_argument("--test", action="store_true", help="Run fast dry-run test (8 frames/shot)")
+    parser.add_argument("--frames", type=int, default=120, help="Frames per shot (default: 120)")
     args = parser.parse_args()
 
-    num_frames = 10 if args.test else args.frames
-
+    num_frames = 8 if args.test else args.frames
     os.makedirs("renders", exist_ok=True)
 
-    shot1_webm = "renders/nanopore_reverse_explosion.webm"
-    shot1_gif = "renders/nanopore_reverse_explosion.gif"
-
-    shot2_webm = "renders/nanopore_wafer_zoom.webm"
-    shot2_gif = "renders/nanopore_wafer_zoom.gif"
-
-    shot3_webm = "renders/nanopore_scale_showcase.webm"
-    shot3_gif = "renders/nanopore_scale_showcase.gif"
-
-    render_shot1_reverse_explosion(shot1_webm, shot1_gif, num_frames=num_frames)
-    render_shot2_nanopore_zoom(shot2_webm, shot2_gif, num_frames=num_frames)
-    render_shot3_scale_showcase(shot3_webm, shot3_gif, num_frames=num_frames)
+    render_shot1_reverse_explosion("renders/nanopore_reverse_explosion.webm", "renders/nanopore_reverse_explosion.gif", num_frames=num_frames)
+    render_shot2_nanopore_zoom("renders/nanopore_wafer_zoom.webm", "renders/nanopore_wafer_zoom.gif", num_frames=num_frames)
+    render_shot3_scale_showcase("renders/nanopore_scale_showcase.webm", "renders/nanopore_scale_showcase.gif", num_frames=num_frames)
+    render_shot4_assembled_orbit("renders/mr1_device_assembled_orbit.webm", "renders/mr1_device_assembled_orbit.gif", num_frames=num_frames)
+    render_shot5_exploded_flythrough("renders/nanopore_exploded_flythrough.webm", "renders/nanopore_exploded_flythrough.gif", num_frames=num_frames)
 
     print("All photorealistic fly-through renders completed successfully!")
+
 
 if __name__ == "__main__":
     main()
